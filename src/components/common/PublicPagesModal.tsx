@@ -80,7 +80,7 @@ export const PublicPagesModal: React.FC<PublicPagesModalProps> = ({
       className="fixed inset-0 z-[130] flex items-center justify-center p-3 sm:p-5 bg-black/65 backdrop-blur-md animate-fade-in"
       role="dialog"
       aria-modal="true"
-      aria-label="ROOMKHATA 2.0 Legal & Support Information"
+      aria-label="RoomKhata Legal & Support Information"
       onClick={onClose}
     >
       <div
@@ -162,13 +162,13 @@ export const PublicPagesModal: React.FC<PublicPagesModalProps> = ({
                   className="text-[11px] font-bold uppercase tracking-[0.14em]"
                   style={{ color: 'var(--rk-accent)' }}
                 >
-                  ROOMKHATA 2.0 · RELEASE v{APP_VERSION}
+                  RoomKhata · RELEASE v{APP_VERSION}
                 </p>
                 <h3 className="text-lg sm:text-xl font-extrabold tracking-tight mt-0.5">
                   Smart Living. Smarter Management.
                 </h3>
                 <p className={`mt-2 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                  One Room. One Platform. Everything Organized. ROOMKHATA 2.0 unifies shared expense splits, bilateral settlements, private 1-on-1 IOUs, ration checklists, notice boards, work shift &amp; overtime calculation, mess meal attendance, real-time room chat, and executive PDF/Excel statements into a single cloud-synced workspace.
+                  One Room. One Platform. Everything Organized. RoomKhata unifies shared expense splits, bilateral settlements, private 1-on-1 IOUs, ration checklists, notice boards, work shift &amp; overtime calculation, mess meal attendance, real-time room chat, and executive PDF/Excel statements into a single cloud-synced workspace.
                 </p>
               </div>
 
@@ -182,7 +182,7 @@ export const PublicPagesModal: React.FC<PublicPagesModalProps> = ({
                 </div>
                 <div className="ios-glass-tile p-3.5 rounded-2xl space-y-1">
                   <Sparkles className="w-4 h-4" style={{ color: 'var(--rk-accent)' }} />
-                  <p className="font-bold text-xs">ROOMKHATA AI 2.0</p>
+                  <p className="font-bold text-xs">RoomKhata AI</p>
                   <p className={`text-[11.5px] ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                     Low-latency smart assistant for instant room answers, spend breakdowns, and meal math.
                   </p>
@@ -238,7 +238,7 @@ export const PublicPagesModal: React.FC<PublicPagesModalProps> = ({
                 <section>
                   <h4 className="font-bold text-sm">3. AI Requests &amp; Server Protection</h4>
                   <p className={isDark ? 'text-slate-300' : 'text-slate-700'}>
-                    ROOMKHATA AI 2.0 requests require a verified user token and are processed through our backend API gateway. API credentials are never exposed in the browser bundle. Theme choices, density settings, notification preferences, and read states are saved locally on your device.
+                    RoomKhata AI requests require a verified user token and are processed through our backend API gateway. API credentials are never exposed in the browser bundle. Theme choices, density settings, notification preferences, and read states are saved locally on your device.
                   </p>
                 </section>
 
@@ -327,7 +327,7 @@ export const PublicPagesModal: React.FC<PublicPagesModalProps> = ({
                     )}
                   </button>
                   <a
-                    href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('ROOMKHATA 2.0 Support Request')}`}
+                    href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('RoomKhata Support Request')}`}
                     className="px-3.5 py-2 rounded-xl text-xs font-bold text-white shadow-xs"
                     style={{ background: 'var(--rk-gradient)' }}
                   >

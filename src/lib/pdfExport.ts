@@ -3,9 +3,9 @@ import { Expense, Settlement, AttendanceRecord } from '../types';
 import { paiseToRupees } from './currency';
 import { AUTHORIZED_SIGNATURE_PNG } from '../assets/authorizedSignatureData';
 
-const BRAND_NAME = 'ROOMKHATA 2.0';
+const BRAND_NAME = 'RoomKhata';
 const BRAND_TAGLINE = 'Smart Living. Smarter Management.';
-const FOOTER_TEXT = 'ROOMKHATA 2.0 Executive Statement • One Room. One Platform. Everything Organized.';
+const FOOTER_TEXT = 'RoomKhata Executive Statement • One Room. One Platform. Everything Organized.';
 
 async function loadPdfTools() {
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([

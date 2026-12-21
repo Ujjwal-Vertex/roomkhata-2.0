@@ -36,17 +36,17 @@ const TOUR_STEPS = [
   {
     id: 'ai',
     eyebrow: '02 · High-Speed Assistant',
-    title: 'Meet ROOMKHATA AI 2.0',
+    title: 'Meet RoomKhata AI',
     description:
       'Ask natural questions about room expenses, settle balances, or calculate mess & overtime math directly inside Messenger with starter chips, Copy, and Regenerate controls.',
     icon: Sparkles,
-    actionLabel: 'Try ROOMKHATA AI',
+    actionLabel: 'Try RoomKhata AI',
     actionTab: 'messenger',
   },
   {
     id: 'dashboard',
     eyebrow: '03 · Executive Analytics',
-    title: 'Dashboard 2.0 & Date Filters',
+    title: 'Dashboard & Date Filters',
     description:
       'Filter spending by Today, This Week, This Month, All Time, or a Custom window—complete with interactive Recharts breakdowns, Room Insights, and Activity Timeline.',
     icon: BarChart3,
@@ -131,7 +131,7 @@ export const ReleaseTourModal: React.FC<ReleaseTourModalProps> = ({
       className="fixed inset-0 z-[125] flex items-center justify-center p-3.5 sm:p-5 bg-black/65 backdrop-blur-md animate-fade-in"
       role="dialog"
       aria-modal="true"
-      aria-label="Welcome to ROOMKHATA 2.0 Tour"
+      aria-label="Welcome to RoomKhata Tour"
       onClick={handleDismiss}
     >
       <div
@@ -157,7 +157,7 @@ export const ReleaseTourModal: React.FC<ReleaseTourModalProps> = ({
             </button>
           </div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/80 mt-4">
-            What&apos;s New in ROOMKHATA 2.0
+            What&apos;s New in RoomKhata
           </p>
           <h2 className="text-lg sm:text-xl font-extrabold tracking-tight mt-0.5">
             Smart Living. Smarter Management.

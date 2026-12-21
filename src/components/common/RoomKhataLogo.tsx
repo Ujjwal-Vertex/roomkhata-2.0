@@ -183,13 +183,7 @@ export const RoomKhataLogo: React.FC<RoomKhataLogoProps> = ({
                 : 'text-[#0F241B] dark:text-[#F0FAF5]'
             }`}
           >
-            ROOMKHATA
-          </span>
-          <span
-            className="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold font-mono tracking-wider text-white shadow-2xs"
-            style={{ background: 'var(--rk-gradient, linear-gradient(135deg, #064E3B, #34C782))' }}
-          >
-            2.0
+            RoomKhata
           </span>
         </div>
         {(showTagline || variant === 'splash') && (

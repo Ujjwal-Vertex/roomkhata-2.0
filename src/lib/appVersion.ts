@@ -6,10 +6,10 @@ export interface AppFeatureHighlight {
   accent: 'emerald' | 'sky' | 'amber' | 'violet';
 }
 
-export const APP_VERSION = '3.2.2';
-export const APP_BUILD_ID = '2026.12.16.322';
-export const APP_RELEASE_DATE = 'Dec 16, 2026';
-export const APP_RELEASE_TITLE = 'ROOMKHATA 3.2.2 — Auto-Sync AI, Google Sign-In & Spotify';
+export const APP_VERSION = '3.3.0';
+export const APP_BUILD_ID = '2026.12.21.330';
+export const APP_RELEASE_DATE = 'Dec 21, 2026';
+export const APP_RELEASE_TITLE = 'RoomKhata 3.3.0 — Clean Brand, Fast Free Hosting & AI';
 
 export const LATEST_WHATS_NEW: AppFeatureHighlight[] = [
   {

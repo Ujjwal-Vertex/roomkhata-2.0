@@ -57,8 +57,8 @@ const REAL_CAPABILITIES = [
   },
   {
     icon: MessageCircle,
-    title: 'Messenger + AI 2.0',
-    desc: 'Room chat, HD media, voice notes & ROOMKHATA AI 2.0.',
+    title: 'Messenger + AI',
+    desc: 'Room chat, HD media, voice notes & RoomKhata AI.',
   },
   {
     icon: BarChart3,
@@ -254,7 +254,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         <button
           type="button"
           onClick={openAdminPanel}
-          title="ROOMKHATA 2.0 Admin Gateway"
+          title="RoomKhata Admin Gateway"
           className="cursor-pointer active:scale-95 transition-transform focus:outline-none"
         >
           <RoomKhataLogo variant="full" size="sm" paletteId={paletteTheme} />
@@ -302,7 +302,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               className="text-xs font-extrabold uppercase tracking-[0.16em]"
               style={{ color: 'var(--rk-accent)' }}
             >
-              ROOMKHATA 3.2.2 · SHARED LIVING MADE SIMPLE
+              ROOMKHATA v3.3.0 · SHARED LIVING MADE SIMPLE
             </p>
             <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight max-w-xl">
               Smart Living. Smarter Management.

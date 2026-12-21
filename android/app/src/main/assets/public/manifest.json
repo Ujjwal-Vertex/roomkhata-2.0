@@ -1,8 +1,8 @@
 {
-  "id": "/?v=2.0",
-  "name": "ROOMKHATA 2.0 — Smart Living. Smarter Management.",
+  "id": "/",
+  "name": "RoomKhata — Smart Living. Smarter Management.",
   "short_name": "RoomKhata",
-  "description": "One Room. One Platform. Everything Organized. Real-time shared room expenses, settlements, 1-on-1 dues, groceries, Job & Shifts, Mess tracking, and ROOMKHATA AI 2.0.",
+  "description": "One Room. One Platform. Everything Organized. Real-time shared room expenses, settlements, 1-on-1 dues, groceries, Job & Shifts, Mess tracking, and RoomKhata AI.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

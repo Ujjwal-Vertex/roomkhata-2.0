@@ -122,7 +122,7 @@ export const DEFAULT_ANNOUNCEMENT: GlobalAnnouncementConfig = {
 };
 
 export const DEFAULT_APP_CONFIG: SystemAppConfig = {
-  appName: 'Room Khata',
+  appName: 'RoomKhata',
   appTagline: 'Shared Living Ledger & Duty Tracker',
   developerCredit: 'Ujjawal',
   logoUrl: '',
@@ -141,9 +141,15 @@ const LOCAL_STORAGE_SECURITY_LOGS_KEY = 'rk_admin_security_logs';
 const LOCAL_STORAGE_ADMIN_SESSION_KEY = 'rk_admin_session';
 
 function normalizeAppConfig(raw: Partial<SystemAppConfig> | null | undefined): SystemAppConfig {
+  const rawName = typeof raw?.appName === 'string' ? raw.appName.trim() : '';
+  const normalizedAppName =
+    !rawName || /^(room\s*khata)(\s*2\.0)?$/i.test(rawName)
+      ? 'RoomKhata'
+      : rawName.replace(/\s+2\.0$/i, '');
   return {
     ...DEFAULT_APP_CONFIG,
     ...(raw || {}),
+    appName: normalizedAppName,
     announcement: {
       ...DEFAULT_ANNOUNCEMENT,
       ...(raw?.announcement || {}),

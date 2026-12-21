@@ -129,7 +129,7 @@ export const SpotlightSearchModal: React.FC<Props> = ({
       {
         key: 'messenger',
         id: 'messenger',
-        label: language === 'hi' ? 'मैसेंजर (AI 2.0 व चैट)' : 'Messenger & ROOMKHATA AI 2.0',
+        label: language === 'hi' ? 'मैसेंजर (AI व चैट)' : 'Messenger & RoomKhata AI',
         icon: MessageCircle,
       },
       {

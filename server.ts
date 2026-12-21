@@ -241,7 +241,7 @@ app.get('/health', (_req, res) => {
 app.get('/api/health', (_req, res) => {
   res.status(200).json({
     status: 'ok',
-    version: '3.2.2',
+    version: '3.3.0',
     aiConfigured: Boolean(process.env.GEMINI_API_KEY),
     time: new Date().toISOString(),
   });
@@ -1818,7 +1818,7 @@ app.get('/api/music/search', async (req, res) => {
     try {
       const saavnRes = await fetch(mirrorUrl, {
         signal: AbortSignal.timeout(6500),
-        headers: { 'User-Agent': 'RoomKhata/3.2.0', Accept: 'application/json' },
+        headers: { 'User-Agent': 'RoomKhata/3.3.0', Accept: 'application/json' },
       });
       const ct = (saavnRes.headers.get('content-type') || '').toLowerCase();
       if (!saavnRes.ok || ct.includes('text/html')) continue;
@@ -2395,6 +2395,7 @@ async function startServer() {
   // Dedicated Android APK download endpoints (before Vite SPA fallback & static cache)
   app.get(
     [
+      '/downloads/RoomKhata-v3.3.0.apk',
       '/downloads/RoomKhata-v3.2.2.apk',
       '/downloads/RoomKhata-v3.2.1.apk',
       '/downloads/RoomKhata-v3.2.0.apk',
@@ -2406,6 +2407,8 @@ async function startServer() {
     ],
     (_req, res) => {
       const candidates = [
+        path.join(__dirname, 'public', 'downloads', 'RoomKhata-v3.3.0.apk'),
+        path.join(distPath, 'downloads', 'RoomKhata-v3.3.0.apk'),
         path.join(__dirname, 'public', 'downloads', 'RoomKhata-v3.2.2.apk'),
         path.join(distPath, 'downloads', 'RoomKhata-v3.2.2.apk'),
         path.join(__dirname, 'public', 'downloads', 'RoomKhata-v3.2.1.apk'),
@@ -2426,7 +2429,7 @@ async function startServer() {
         return;
       }
       const stat = fs.statSync(apkFile);
-      const downloadName = path.basename(apkFile) === 'app-debug.apk' ? 'RoomKhata-v3.2.2.apk' : path.basename(apkFile);
+      const downloadName = path.basename(apkFile) === 'app-debug.apk' ? 'RoomKhata-v3.3.0.apk' : path.basename(apkFile);
       res.setHeader('Content-Type', 'application/vnd.android.package-archive');
       res.setHeader('Content-Disposition', `attachment; filename="${downloadName}"`);
       res.setHeader('Content-Length', String(stat.size));
@@ -2537,7 +2540,7 @@ export class ErrorOverlay extends HTMLElement {}
   }
 
   const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`ROOMKHATA 3.2.2 server listening on http://0.0.0.0:${PORT} (${servingMode})`);
+    console.log(`RoomKhata 3.3.0 server listening on http://0.0.0.0:${PORT} (${servingMode})`);
   });
 
   // Real-Time Bidirectional Voice-to-Voice Call Bridge (/ws/sky-live) powered by gemini-4-live
@@ -2863,6 +2866,6 @@ export class ErrorOverlay extends HTMLElement {}
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start ROOMKHATA 3.2.2 server:', err);
+  console.error('Failed to start RoomKhata 3.3.0 server:', err);
   process.exit(1);
 });

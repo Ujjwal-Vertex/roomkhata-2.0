@@ -38,7 +38,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ size = 'sm', className = '
       {customSrc ? (
         <img
           src={customSrc}
-          alt={`${appConfig.appName || 'ROOMKHATA 2.0'} Logo`}
+          alt={`${appConfig.appName || 'RoomKhata'} Logo`}
           onError={() => setCustomSrc(null)}
           className="w-full h-full object-cover"
           draggable={false}

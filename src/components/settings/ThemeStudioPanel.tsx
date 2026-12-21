@@ -228,7 +228,7 @@ export const ThemeStudioPanel: React.FC = () => {
         >
           <p className="text-xs font-bold flex items-center gap-1.5">
             <LayoutDashboard className="w-3.5 h-3.5" style={{ color: 'var(--rk-accent)' }} />
-            <span>Dashboard 2.0 Widgets</span>
+            <span>Dashboard Widgets</span>
           </p>
           <div className="grid grid-cols-2 gap-2 text-[11.5px]">
             {(

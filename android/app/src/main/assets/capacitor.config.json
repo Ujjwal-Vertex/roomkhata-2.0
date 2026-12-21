@@ -1,6 +1,6 @@
 {
 	"appId": "com.roomkhata.app",
-	"appName": "Room Khata",
+	"appName": "RoomKhata",
 	"webDir": "dist",
 	"bundledWebRuntime": false,
 	"android": {

@@ -197,7 +197,10 @@ export async function compressAppLogoFile(file: File): Promise<string> {
 export function applyBrowserBranding(appName: string, logoUrl: string): void {
   if (typeof document === 'undefined') return;
 
-  const cleanName = appName.trim() || 'ROOMKHATA 2.0';
+  const rawName = appName.trim();
+  const cleanName = !rawName || /^(room\s*khata)(\s*2\.0)?$/i.test(rawName)
+    ? 'RoomKhata'
+    : rawName.replace(/\s+2\.0$/i, '');
   document.title = `${cleanName} — Smart Living. Smarter Management.`;
 
   const resolvedIcon = logoUrl || DEFAULT_APP_ICON_SMALL_URL;

@@ -231,7 +231,7 @@ export function exportRoomLedgerToExcel(input: RoomLedgerWorkbookInput) {
   const blob = new Blob([workbookXml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
   downloadBlob(
     blob,
-    `${roomName.replace(/\s+/g, '_')}_Ledger_2.0_${new Date().toISOString().slice(0, 10)}.xls`
+    `${roomName.replace(/\s+/g, '_')}_Ledger_${new Date().toISOString().slice(0, 10)}.xls`
   );
 }
 

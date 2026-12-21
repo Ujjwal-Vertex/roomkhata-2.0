@@ -3237,7 +3237,7 @@ export const MessengerView: React.FC<Props> = ({
                     triggerHaptic('light');
                     setClearingAiConfirm(true);
                   }}
-                  title="Clear ROOMKHATA AI 2.0 history"
+                  title="Clear RoomKhata AI history"
                   className={`h-9 px-2 rounded-xl flex items-center gap-1 text-[11px] font-semibold transition-colors cursor-pointer ${
                     isDark
                       ? 'hover:bg-rose-500/15 text-slate-300 hover:text-rose-300'

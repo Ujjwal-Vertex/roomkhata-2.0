@@ -235,7 +235,7 @@ const AiExpenseReportPanel: React.FC<AiExpenseReportPanelProps> = ({
             <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
               {language === 'hi'
                 ? 'खर्च पैटर्न, बैलेंस सारांश और बचत के सुझाव सेकंडों में पाएं'
-                : 'Instant category insights, balance breakdown & saving tips powered by ROOMKHATA AI 2.0'}
+                : 'Instant category insights, balance breakdown & saving tips powered by RoomKhata AI'}
             </p>
           </div>
         </div>

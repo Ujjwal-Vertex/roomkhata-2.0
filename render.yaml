@@ -4,15 +4,13 @@ services:
     runtime: node
     plan: free
     autoDeploy: true
-    buildCommand: npm install --include=dev && npm run build
-    startCommand: npm start
+    buildCommand: npm install --include=dev --no-audit --no-fund --legacy-peer-deps && npm run build && ./node_modules/.bin/esbuild server.ts --bundle --platform=node --format=esm --packages=external --outfile=server.js
+    startCommand: NODE_OPTIONS=--max-old-space-size=384 node server.js
     healthCheckPath: /health
     envVars:
       - key: NODE_VERSION
         value: "22"
       - key: NODE_ENV
         value: production
-      - key: NODE_OPTIONS
-        value: --max-old-space-size=384
       - key: GEMINI_API_KEY
         sync: false

@@ -224,15 +224,15 @@ export const PWAInstallButton: React.FC<Props> = ({ className = '', variant = 'b
                         <span>Direct Android APK</span>
                       </span>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300">
-                        v3.2.2 Ready
+                        v3.3.0 Ready
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-300 leading-relaxed">
-                      Install the signed Room Khata Android APK directly on your phone with direct in-app login, native biometric lock, and instant permissions.
+                      Install the signed RoomKhata Android APK directly on your phone with direct in-app login, native biometric lock, and instant permissions.
                     </p>
                     <a
                       href="/RoomKhata-latest.apk"
-                      download="RoomKhata-v3.2.2.apk"
+                      download="RoomKhata-v3.3.0.apk"
                       className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition-colors"
                     >
                       <Download className="w-3.5 h-3.5" />

@@ -63,10 +63,10 @@ const DEVELOPER_TEAM = [
   },
   {
     id: 'ai_systems',
-    name: 'ROOMKHATA AI & Cloud Team',
+    name: 'RoomKhata AI & Cloud Team',
     role: 'Intelligence & Sync Engineering',
-    focus: 'ROOMKHATA AI 2.0 · Firestore Security · Chunked HD Media Pipeline',
-    bio: 'Engineered ROOMKHATA AI 2.0 inside Messenger alongside end-to-end room synchronization, offline resilience, and privacy-first 1-on-1 ledger isolation.',
+    focus: 'RoomKhata AI · Firestore Security · Chunked HD Media Pipeline',
+    bio: 'Engineered RoomKhata AI inside Messenger alongside end-to-end room synchronization, offline resilience, and privacy-first 1-on-1 ledger isolation.',
     icon: Cpu,
   },
   {
@@ -339,7 +339,7 @@ export const AboutAndSettingsSection: React.FC<AboutAndSettingsSectionProps> = (
               >
                 <span className="flex items-center gap-2.5 font-semibold">
                   <Sparkles className="w-4 h-4 text-[#0A84FF] shrink-0" />
-                  <span>ROOMKHATA AI 2.0 in Messenger</span>
+                  <span>RoomKhata AI in Messenger</span>
                 </span>
                 <span className="flex items-center gap-1 text-[11px] font-semibold text-[#0A84FF]">
                   <span>Open Chat</span>
@@ -477,7 +477,7 @@ export const AboutAndSettingsSection: React.FC<AboutAndSettingsSectionProps> = (
               >
                 <span className="flex items-center gap-2.5 font-semibold">
                   <Sparkles className="w-4 h-4 shrink-0" style={{ color: 'var(--rk-accent)' }} />
-                  <span>Replay ROOMKHATA 2.0 Tour</span>
+                  <span>Replay RoomKhata Tour</span>
                 </span>
                 <ChevronRight className="w-3.5 h-3.5 opacity-60" />
               </button>
@@ -573,10 +573,10 @@ export const AboutAndSettingsSection: React.FC<AboutAndSettingsSectionProps> = (
             })}
           </div>
 
-          {/* Footer Capabilities & Quick Launch to ROOMKHATA AI 2.0 */}
+          {/* Footer Capabilities & Quick Launch to RoomKhata AI */}
           <div className="pt-3 border-t border-slate-200/75 dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
             <div className="text-[11.5px] text-[#506D60] dark:text-[#8FB3A2]">
-              Stack: React 19 · Firestore Live Sync · 144Hz Gesture Engine · ROOMKHATA AI 2.0
+              Stack: React 19 · Firestore Live Sync · 144Hz Gesture Engine · RoomKhata AI
             </div>
 
             {onNavigateToTab && (
@@ -590,7 +590,7 @@ export const AboutAndSettingsSection: React.FC<AboutAndSettingsSectionProps> = (
                 style={{ color: 'var(--rk-accent)' }}
               >
                 <MessageCircle className="w-3.5 h-3.5" />
-                <span>Try ROOMKHATA AI 2.0</span>
+                <span>Try RoomKhata AI</span>
               </button>
             )}
           </div>

@@ -9,16 +9,16 @@ interface SplashScreenProps {
 }
 
 export const SplashScreen: React.FC<SplashScreenProps> = ({
-  statusText = 'Initializing ROOMKHATA 2.0 workspace...',
+  statusText = 'Initializing RoomKhata workspace...',
   onLogoClick,
 }) => {
   const { isDark } = useTheme();
   const { appConfig } = useAdmin();
 
   const displayName =
-    appConfig.appName && appConfig.appName.trim().toLowerCase() !== 'room khata'
+    appConfig.appName && !/^(room\s*khata)(\s*2\.0)?$/i.test(appConfig.appName.trim())
       ? appConfig.appName
-      : 'ROOMKHATA 2.0';
+      : 'RoomKhata';
 
   return (
     <div
@@ -28,7 +28,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         color: 'var(--rk-fg)',
       }}
       role="status"
-      aria-label="Loading ROOMKHATA 2.0"
+      aria-label="Loading RoomKhata"
     >
       {/* Subtle Ambient Aura synced with Active Theme */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -60,7 +60,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           <button
             type="button"
             onClick={onLogoClick}
-            title="ROOMKHATA 2.0"
+            title="RoomKhata"
             className={`relative z-10 p-2 rounded-[26px] border shadow-2xl animate-splash-logo cursor-pointer transition-transform active:scale-95 ${
               isDark
                 ? 'bg-black/40 border-white/15 shadow-black/50'

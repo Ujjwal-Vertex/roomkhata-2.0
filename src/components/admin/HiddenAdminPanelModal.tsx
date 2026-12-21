@@ -1544,7 +1544,7 @@ export const HiddenAdminPanelModal: React.FC = () => {
                     <div className="grid grid-cols-2 gap-3">
                       <div>
                         <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                          Version (e.g. 3.2.0)
+                          Version (e.g. 3.3.0)
                         </label>
                         <input
                           type="text"
