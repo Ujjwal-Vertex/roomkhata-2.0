@@ -1,0 +1,448 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Top-level deny catch-all (fail closed)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAppAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email == 'ujjwalkumartripathi@gmail.com' &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSubscriptionOrder(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'userName', 'userEmail', 'planId', 'planName',
+          'amountINR', 'originalAmountINR', 'upiRef', 'status', 'startsAt', 'expiresAt', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'userName', 'userEmail', 'planId', 'planName',
+          'amountINR', 'originalAmountINR', 'promoCode', 'upiRef', 'status',
+          'startsAt', 'expiresAt', 'createdAt'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        data.userId is string && data.userId == request.auth.uid &&
+        data.userName is string && data.userName.size() <= 120 &&
+        data.userEmail is string && data.userEmail.size() <= 180 &&
+        data.planId in ['monthly', 'quarterly', 'yearly'] &&
+        data.planName is string && data.planName.size() <= 80 &&
+        data.amountINR is number && data.amountINR >= 0 && data.amountINR <= 100000 &&
+        data.originalAmountINR is number && data.originalAmountINR >= 0 && data.originalAmountINR <= 100000 &&
+        (!('promoCode' in data) || (data.promoCode is string && data.promoCode.size() <= 40)) &&
+        data.upiRef is string && data.upiRef.size() <= 120 &&
+        data.status in ['active', 'pending'] &&
+        data.startsAt is string && data.startsAt.size() <= 64 &&
+        data.expiresAt is string && data.expiresAt.size() <= 64 &&
+        data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidUserProProof(sub) {
+      return sub is map &&
+        sub.uid == request.auth.uid &&
+        sub.orderId is string && isValidId(sub.orderId) &&
+        exists(/databases/$(database)/documents/subscriptions/$(sub.orderId)) &&
+        get(/databases/$(database)/documents/subscriptions/$(sub.orderId)).data.userId == request.auth.uid &&
+        get(/databases/$(database)/documents/subscriptions/$(sub.orderId)).data.planId == sub.planId &&
+        get(/databases/$(database)/documents/subscriptions/$(sub.orderId)).data.status == sub.status &&
+        get(/databases/$(database)/documents/subscriptions/$(sub.orderId)).data.expiresAt == sub.expiresAt;
+    }
+
+    function isRoomMember(roomId) {
+      return isSignedIn() && isValidId(roomId) && (
+        exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid)) ||
+        (exists(/databases/$(database)/documents/rooms/$(roomId)) && get(/databases/$(database)/documents/rooms/$(roomId)).data.ownerUid == request.auth.uid) ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.currentRoomId == roomId)
+      );
+    }
+
+    function isRoomAdmin(roomId) {
+      return isSignedIn() && isValidId(roomId) && (
+        (exists(/databases/$(database)/documents/rooms/$(roomId)) && get(/databases/$(database)/documents/rooms/$(roomId)).data.ownerUid == request.auth.uid) ||
+        (exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid)) && get(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    // Users collection: strict PII scoping (owner + verified app admin only) + subscription tamper protection
+    match /users/{userId} {
+      allow get: if isValidId(userId) && ((isSignedIn() && request.auth.uid == userId) || isAppAdmin());
+      allow list: if isAppAdmin();
+      allow create: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
+        !('proSubscription' in request.resource.data);
+      allow update: if isValidId(userId) && (
+        isAppAdmin() ||
+        (
+          isSignedIn() &&
+          request.auth.uid == userId &&
+          (
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['proSubscription']) ||
+            isValidUserProProof(request.resource.data.proSubscription)
+          )
+        )
+      );
+      allow delete: if isAppAdmin();
+
+      // Strictly Private Sky AI Memory Vault (Owner-only — no other roommate or admin can read/write)
+      match /ai_memories/{memoryId} {
+        allow get: if isValidId(userId) && isValidId(memoryId) && isSignedIn() && request.auth.uid == userId;
+        allow list: if isValidId(userId) && isSignedIn() && request.auth.uid == userId;
+        allow create: if isValidId(userId) && isValidId(memoryId) && isSignedIn() &&
+          request.auth.uid == userId &&
+          request.resource.data.keys().hasAll(['uid', 'category', 'fact', 'importance', 'createdAt', 'updatedAt']) &&
+          request.resource.data.keys().hasOnly(['uid', 'category', 'fact', 'importance', 'source', 'createdAt', 'updatedAt']) &&
+          request.resource.data.uid == request.auth.uid &&
+          request.resource.data.category in ['personal', 'relationship', 'preference', 'room', 'goal', 'other'] &&
+          request.resource.data.fact is string && request.resource.data.fact.size() > 0 && request.resource.data.fact.size() <= 400 &&
+          request.resource.data.importance in ['high', 'normal'] &&
+          (!('source' in request.resource.data) || (request.resource.data.source is string && request.resource.data.source.size() <= 40)) &&
+          request.resource.data.createdAt is string && request.resource.data.createdAt.size() <= 64 &&
+          request.resource.data.updatedAt is string && request.resource.data.updatedAt.size() <= 64;
+        allow update: if isValidId(userId) && isValidId(memoryId) && isSignedIn() &&
+          request.auth.uid == userId &&
+          request.resource.data.uid == resource.data.uid &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          request.resource.data.category in ['personal', 'relationship', 'preference', 'room', 'goal', 'other'] &&
+          request.resource.data.fact is string && request.resource.data.fact.size() > 0 && request.resource.data.fact.size() <= 400 &&
+          request.resource.data.importance in ['high', 'normal'];
+        allow delete: if isValidId(userId) && isValidId(memoryId) && isSignedIn() && request.auth.uid == userId;
+      }
+
+      // Strictly Private Personal Wallet & Savings Ledger (Owner-only)
+      match /personal_wallet/{entryId} {
+        allow get: if isValidId(userId) && isValidId(entryId) && isSignedIn() && request.auth.uid == userId;
+        allow list: if isValidId(userId) && isSignedIn() && request.auth.uid == userId;
+        allow create: if isValidId(userId) && isValidId(entryId) && isSignedIn() &&
+          request.auth.uid == userId &&
+          request.resource.data.keys().hasAll(['uid', 'kind', 'title', 'amountPaise', 'category', 'date', 'createdAt']) &&
+          request.resource.data.keys().hasOnly(['uid', 'kind', 'title', 'amountPaise', 'category', 'date', 'note', 'createdAt']) &&
+          request.resource.data.uid == request.auth.uid &&
+          request.resource.data.kind in ['income', 'expense', 'saving', 'emi'] &&
+          request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 140 &&
+          request.resource.data.amountPaise is number && request.resource.data.amountPaise > 0 && request.resource.data.amountPaise <= 1000000000 &&
+          request.resource.data.category is string && request.resource.data.category.size() > 0 && request.resource.data.category.size() <= 60 &&
+          request.resource.data.date is string && request.resource.data.date.size() <= 32 &&
+          (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 240)) &&
+          request.resource.data.createdAt is string && request.resource.data.createdAt.size() <= 64;
+        allow update: if isValidId(userId) && isValidId(entryId) && isSignedIn() &&
+          request.auth.uid == userId &&
+          request.resource.data.uid == resource.data.uid &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          request.resource.data.kind in ['income', 'expense', 'saving', 'emi'] &&
+          request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 140 &&
+          request.resource.data.amountPaise is number && request.resource.data.amountPaise > 0 && request.resource.data.amountPaise <= 1000000000;
+        allow delete: if isValidId(userId) && isValidId(entryId) && isSignedIn() && request.auth.uid == userId;
+      }
+    }
+
+    // Pro Subscription Orders (User can read/query only their own orders and create validated orders)
+    match /subscriptions/{subscriptionId} {
+      allow get: if isSignedIn() && isValidId(subscriptionId) && (resource.data.userId == request.auth.uid || isAppAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAppAdmin());
+      allow create: if isSignedIn() && isValidId(subscriptionId) && isValidSubscriptionOrder(request.resource.data);
+      allow update, delete: if isAppAdmin();
+    }
+
+    // System maintenance, startup ads, pro plans & branding config (Admin-only writes; scoped ad counters)
+    match /system_settings/{settingId} {
+      allow get: if isValidId(settingId) && (settingId != 'pro_config' || isSignedIn());
+      allow list: if isAppAdmin();
+      allow create, delete: if isValidId(settingId) && isAppAdmin();
+      allow update: if isValidId(settingId) && (
+        isAppAdmin() || (
+          isSignedIn() &&
+          settingId == 'ads_config' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewsCount', 'clicksCount']) &&
+          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['viewsCount']) ||
+            request.resource.data.viewsCount == resource.data.viewsCount + 1) &&
+          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['clicksCount']) ||
+            request.resource.data.clicksCount == resource.data.clicksCount + 1)
+        )
+      );
+    }
+
+    // Admin security login attempts and audit logs (Verified App Admin only)
+    match /admin_security_logs/{logId} {
+      allow get: if isValidId(logId) && isAppAdmin();
+      allow list: if isAppAdmin();
+      allow create, update, delete: if isValidId(logId) && isAppAdmin();
+    }
+
+    match /rooms/{roomId} {
+      // Allow get for joining by Room ID; scope list queries to owner/admin
+      allow get: if isSignedIn() && isValidId(roomId);
+      allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isAppAdmin());
+
+      allow create: if isSignedIn() && isValidId(roomId) &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        request.resource.data.name is string &&
+        request.resource.data.name.size() > 0 &&
+        request.resource.data.name.size() <= 100 &&
+        request.resource.data.memberCount is number &&
+        request.resource.data.memberCount >= 1 &&
+        request.resource.data.memberCount <= 8;
+
+      allow update: if isValidId(roomId) && (
+        isAppAdmin() ||
+        isRoomAdmin(roomId) ||
+        (resource.data.ownerUid == request.auth.uid) ||
+        (
+          isSignedIn() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberCount']) &&
+          request.resource.data.memberCount <= 8 &&
+          (request.resource.data.memberCount == resource.data.memberCount + 1 ||
+           request.resource.data.memberCount == resource.data.memberCount - 1)
+        )
+      );
+
+      allow delete: if isValidId(roomId) && (isAppAdmin() || isRoomAdmin(roomId) || (resource.data.ownerUid == request.auth.uid));
+
+      match /members/{memberId} {
+        allow get: if isValidId(memberId) && (isRoomMember(roomId) || isAppAdmin());
+        allow list: if isRoomMember(roomId) || isAppAdmin();
+        allow create: if isSignedIn() && isValidId(memberId) && (
+          (request.auth.uid == memberId && request.resource.data.role == 'member') ||
+          (request.auth.uid == memberId && request.resource.data.role == 'admin' && get(/databases/$(database)/documents/rooms/$(roomId)).data.ownerUid == request.auth.uid) ||
+          isRoomAdmin(roomId) ||
+          (get(/databases/$(database)/documents/rooms/$(roomId)).data.ownerUid == request.auth.uid)
+        );
+        allow update: if isValidId(memberId) && (
+          isRoomAdmin(roomId) ||
+          (get(/databases/$(database)/documents/rooms/$(roomId)).data.ownerUid == request.auth.uid) ||
+          (isSignedIn() && request.auth.uid == memberId && request.resource.data.role == resource.data.role)
+        );
+        allow delete: if isValidId(memberId) && (
+          isRoomAdmin(roomId) ||
+          (get(/databases/$(database)/documents/rooms/$(roomId)).data.ownerUid == request.auth.uid) ||
+          (isSignedIn() && request.auth.uid == memberId)
+        );
+      }
+
+      // Expenses
+      match /expenses/{expenseId} {
+        allow get: if isValidId(expenseId) && isRoomMember(roomId);
+        allow list: if isRoomMember(roomId);
+        allow create: if isValidId(expenseId) && isRoomMember(roomId) &&
+          request.resource.data.createdByUid == request.auth.uid &&
+          request.resource.data.amountPaise is number &&
+          request.resource.data.amountPaise >= 0 &&
+          request.resource.data.amountPaise <= 100000000 &&
+          request.resource.data.title is string &&
+          request.resource.data.title.size() > 0 &&
+          request.resource.data.title.size() <= 160;
+        allow update: if isValidId(expenseId) && (
+          isRoomAdmin(roomId) ||
+          (resource.data.ownerUid == request.auth.uid) ||
+          (isRoomMember(roomId) && resource.data.createdByUid == request.auth.uid)
+        );
+        allow delete: if isValidId(expenseId) && (
+          isRoomAdmin(roomId) ||
+          (resource.data.ownerUid == request.auth.uid) ||
+          (isRoomMember(roomId) && resource.data.createdByUid == request.auth.uid)
+        );
+      }
+
+      // Settlements
+      match /settlements/{settlementId} {
+        allow get: if isValidId(settlementId) && isRoomMember(roomId);
+        allow list: if isRoomMember(roomId);
+        allow create: if isValidId(settlementId) && isRoomMember(roomId) &&
+          request.resource.data.createdByUid == request.auth.uid &&
+          request.resource.data.amountPaise is number &&
+          request.resource.data.amountPaise > 0 &&
+          request.resource.data.amountPaise <= 100000000;
+        allow update: if isValidId(settlementId) && (
+          isRoomAdmin(roomId) ||
+          (resource.data.ownerUid == request.auth.uid) ||
+          (isRoomMember(roomId) && resource.data.createdByUid == request.auth.uid)
+        );
+        allow delete: if isValidId(settlementId) && (isRoomAdmin(roomId) || (resource.data.ownerUid == request.auth.uid));
+      }
+
+      // Attendance
+      match /attendance/{attendanceId} {
+        allow get: if isValidId(attendanceId) && isRoomMember(roomId);
+        allow list: if isRoomMember(roomId);
+        allow create: if isValidId(attendanceId) && (
+          isRoomAdmin(roomId) ||
+          (isRoomMember(roomId) && request.resource.data.memberUid == request.auth.uid)
+        );
+        allow update: if isValidId(attendanceId) && (
+          isRoomAdmin(roomId) ||
+          (isRoomMember(roomId) && resource.data.memberUid == request.auth.uid && request.resource.data.memberUid == request.auth.uid)
+        );
+        allow delete: if isValidId(attendanceId) && (
+          isRoomAdmin(roomId) ||
+          (isRoomMember(roomId) && resource.data.memberUid == request.auth.uid)
+        );
+      }
+
+      // Salary settings & room config: Admin only writes
+      match /settings/{settingId} {
+        allow get: if isValidId(settingId) && isRoomMember(roomId);
+        allow list: if isRoomMember(roomId);
+        allow write: if isValidId(settingId) && (isRoomAdmin(roomId) || (exists(/databases/$(database)/documents/rooms/$(roomId)) && get(/databases/$(database)/documents/rooms/$(roomId)).data.ownerUid == request.auth.uid));
+      }
+
+      // Activity logs
+      match /activity/{activityId} {
+        allow get: if isValidId(activityId) && isRoomMember(roomId);
+        allow list: if isRoomMember(roomId);
+        allow create: if isValidId(activityId) && isRoomMember(roomId);
+        allow update, delete: if isValidId(activityId) && isRoomAdmin(roomId);
+      }
+
+      // Groceries / Ration checklist
+      match /groceries/{groceryId} {
+        allow get: if isValidId(groceryId) && isRoomMember(roomId);
+        allow list: if isRoomMember(roomId);
+        allow create, update, delete: if isValidId(groceryId) && isRoomMember(roomId);
+      }
+
+      // Room Notices & Info
+      match /notices/{noticeId} {
+        allow get: if isValidId(noticeId) && isRoomMember(roomId);
+        allow list: if isRoomMember(roomId);
+        allow create, update, delete: if isValidId(noticeId) && isRoomMember(roomId);
+      }
+
+      // Personal 1-on-1 Dues
+      match /personal_dues/{dueId} {
+        allow get: if isValidId(dueId) && isRoomMember(roomId);
+        allow list: if isRoomMember(roomId);
+        allow create, update, delete: if isValidId(dueId) && isRoomMember(roomId);
+      }
+
+      // Mess Attendance
+      match /mess_attendance/{recordId} {
+        allow get: if isValidId(recordId) && isRoomMember(roomId);
+        allow list: if isRoomMember(roomId);
+        allow create: if isValidId(recordId) && (
+          isRoomAdmin(roomId) ||
+          (isRoomMember(roomId) && request.resource.data.memberUid == request.auth.uid)
+        );
+        allow update: if isValidId(recordId) && (
+          isRoomAdmin(roomId) ||
+          (isRoomMember(roomId) && resource.data.memberUid == request.auth.uid && request.resource.data.memberUid == request.auth.uid)
+        );
+        allow delete: if isValidId(recordId) && (
+          isRoomAdmin(roomId) ||
+          (isRoomMember(roomId) && resource.data.memberUid == request.auth.uid)
+        );
+      }
+
+      // Chores Spins
+      match /spins/{spinId} {
+        allow get: if isValidId(spinId) && isRoomMember(roomId);
+        allow list: if isRoomMember(roomId);
+        allow create, update: if isValidId(spinId) && isRoomMember(roomId);
+        allow delete: if isValidId(spinId) && (isRoomAdmin(roomId) || (isRoomMember(roomId) && resource.data.spunByUid == request.auth.uid));
+      }
+
+      // Room Stories & chunked media slices
+      match /stories/{storyId} {
+        allow get: if isValidId(storyId) && isRoomMember(roomId);
+        allow list: if isRoomMember(roomId);
+        allow create, update: if isValidId(storyId) && isRoomMember(roomId);
+        allow delete: if isValidId(storyId) && (isRoomAdmin(roomId) || (isRoomMember(roomId) && resource.data.authorUid == request.auth.uid));
+
+        match /chunks/{chunkId} {
+          allow get: if isValidId(storyId) && isValidId(chunkId) && isRoomMember(roomId);
+          allow list: if isValidId(storyId) && isRoomMember(roomId);
+          allow create, update, delete: if isValidId(storyId) && isValidId(chunkId) && isRoomMember(roomId);
+        }
+      }
+
+      // Room Notifications
+      match /notifications/{notificationId} {
+        allow get: if isValidId(notificationId) && isRoomMember(roomId);
+        allow list: if isRoomMember(roomId);
+        allow create, update: if isValidId(notificationId) && isRoomMember(roomId);
+        allow delete: if isValidId(notificationId) && (isRoomAdmin(roomId) || (isRoomMember(roomId) && resource.data.createdByUid == request.auth.uid));
+      }
+
+      // Room Messenger & chunked media slices
+      match /messages/{messageId} {
+        allow get: if isValidId(messageId) && isRoomMember(roomId);
+        allow list: if isRoomMember(roomId);
+        allow create: if isValidId(messageId) && isRoomMember(roomId) &&
+          request.resource.data.senderUid == request.auth.uid &&
+          request.resource.data.mediaType in ['text', 'image', 'voice', 'file', 'poll'] &&
+          (!('text' in request.resource.data) || (request.resource.data.text is string && request.resource.data.text.size() <= 8000));
+        allow update: if isValidId(messageId) && isRoomMember(roomId) &&
+          request.resource.data.senderUid == resource.data.senderUid &&
+          request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isValidId(messageId) && (isRoomAdmin(roomId) || (isRoomMember(roomId) && resource.data.senderUid == request.auth.uid));
+
+        match /chunks/{chunkId} {
+          allow get: if isValidId(messageId) && isValidId(chunkId) && isRoomMember(roomId);
+          allow list: if isValidId(messageId) && isRoomMember(roomId);
+          allow create, update, delete: if isValidId(messageId) && isValidId(chunkId) && isRoomMember(roomId);
+        }
+      }
+
+      // Messenger Presence
+      match /chat_presence/{presenceUid} {
+        allow get: if isValidId(presenceUid) && isRoomMember(roomId);
+        allow list: if isRoomMember(roomId);
+        allow create, update: if isValidId(presenceUid) && isRoomMember(roomId) &&
+          request.auth.uid == presenceUid &&
+          request.resource.data.uid == request.auth.uid;
+        allow delete: if isValidId(presenceUid) && (isRoomAdmin(roomId) || (isRoomMember(roomId) && request.auth.uid == presenceUid));
+      }
+
+      // Recurring Room Bills & Rent Autopilot
+      match /recurring_bills/{billId} {
+        allow get: if isValidId(billId) && isRoomMember(roomId);
+        allow list: if isRoomMember(roomId);
+        allow create: if isValidId(billId) && isRoomMember(roomId) &&
+          request.resource.data.createdByUid == request.auth.uid &&
+          request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 140 &&
+          request.resource.data.amountPaise is number && request.resource.data.amountPaise > 0 && request.resource.data.amountPaise <= 100000000 &&
+          request.resource.data.frequency in ['monthly', 'weekly'] &&
+          request.resource.data.dueDay is number && request.resource.data.dueDay >= 1 && request.resource.data.dueDay <= 31;
+        allow update: if isValidId(billId) && isRoomMember(roomId) &&
+          request.resource.data.createdByUid == resource.data.createdByUid &&
+          request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 140 &&
+          request.resource.data.amountPaise is number && request.resource.data.amountPaise > 0 && request.resource.data.amountPaise <= 100000000;
+        allow delete: if isValidId(billId) && (isRoomAdmin(roomId) || (isRoomMember(roomId) && resource.data.createdByUid == request.auth.uid));
+      }
+
+      // Rotating Roommate Duty Board
+      match /duties/{dutyId} {
+        allow get: if isValidId(dutyId) && isRoomMember(roomId);
+        allow list: if isRoomMember(roomId);
+        allow create: if isValidId(dutyId) && isRoomMember(roomId) &&
+          request.resource.data.createdByUid == request.auth.uid &&
+          request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120 &&
+          request.resource.data.assigneeOrder is list && request.resource.data.assigneeOrder.size() > 0 && request.resource.data.assigneeOrder.size() <= 12;
+        allow update: if isValidId(dutyId) && isRoomMember(roomId) &&
+          request.resource.data.createdByUid == resource.data.createdByUid &&
+          request.resource.data.assigneeOrder is list && request.resource.data.assigneeOrder.size() > 0 && request.resource.data.assigneeOrder.size() <= 12;
+        allow delete: if isValidId(dutyId) && (isRoomAdmin(roomId) || (isRoomMember(roomId) && resource.data.createdByUid == request.auth.uid));
+      }
+
+      // Shared Room Glass Music Queue
+      match /music_queue/{trackId} {
+        allow get: if isValidId(trackId) && isRoomMember(roomId);
+        allow list: if isRoomMember(roomId);
+        allow create: if isValidId(trackId) && isRoomMember(roomId) &&
+          request.resource.data.addedByUid == request.auth.uid &&
+          request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 160 &&
+          request.resource.data.artist is string && request.resource.data.artist.size() <= 120 &&
+          request.resource.data.source in ['saavn', 'audius', 'itunes', 'ambient', 'url', 'spotify'];
+        allow update: if isValidId(trackId) && isRoomMember(roomId);
+        allow delete: if isValidId(trackId) && isRoomMember(roomId);
+      }
+    }
+  }
+}

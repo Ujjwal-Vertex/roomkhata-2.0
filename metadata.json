@@ -1,0 +1,6 @@
+{
+  "name": "Room Khata",
+  "description": "Real-time shared room expense manager, balance settlement engine, and Job Regular attendance and salary tracking for room members.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

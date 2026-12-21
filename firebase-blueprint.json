@@ -1,0 +1,539 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile containing basic identification and room membership pointer",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "currentRoomId": { "type": "string" },
+        "proSubscription": { "type": "object" },
+        "proBudgetSettings": { "type": "object" }
+      },
+      "required": ["uid", "name", "email", "createdAt"]
+    },
+    "Room": {
+      "title": "Room",
+      "description": "Room document tracking members count, settings, and owner",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string" },
+        "name": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "memberCount": { "type": "number" },
+        "maxMembers": { "type": "number" },
+        "enableJobRegular": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "closed"] },
+        "closedAt": { "type": "string" }
+      },
+      "required": ["roomId", "name", "ownerUid", "createdAt", "memberCount"]
+    },
+    "RoomMember": {
+      "title": "RoomMember",
+      "description": "Membership document within a room subcollection",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "member"] },
+        "joinedAt": { "type": "string" }
+      },
+      "required": ["uid", "name", "email", "role", "joinedAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Shared expense document stored in room expenses subcollection",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "amountPaise": { "type": "number" },
+        "category": { "type": "string" },
+        "paidByUid": { "type": "string" },
+        "paidByName": { "type": "string" },
+        "date": { "type": "string" },
+        "splitBetween": { "type": "array" },
+        "splitDetails": { "type": "array" },
+        "payers": { "type": "array" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "createdByUid": { "type": "string" }
+      },
+      "required": ["title", "amountPaise", "category", "paidByUid", "paidByName", "date", "splitBetween", "createdAt", "createdByUid"]
+    },
+    "Settlement": {
+      "title": "Settlement",
+      "description": "Settlement payment record between room members",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string" },
+        "fromName": { "type": "string" },
+        "toUid": { "type": "string" },
+        "toName": { "type": "string" },
+        "amountPaise": { "type": "number" },
+        "date": { "type": "string" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "createdByUid": { "type": "string" }
+      },
+      "required": ["fromUid", "fromName", "toUid", "toName", "amountPaise", "date", "createdAt", "createdByUid"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Daily job attendance and computed salary for a member",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string" },
+        "memberUid": { "type": "string" },
+        "memberName": { "type": "string" },
+        "status": { "type": "string", "enum": ["P", "A", "L", "WO"] },
+        "workingHours": { "type": "number" },
+        "otHours": { "type": "number" },
+        "baseSalaryPaise": { "type": "number" },
+        "otSalaryPaise": { "type": "number" },
+        "totalSalaryPaise": { "type": "number" },
+        "note": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "updatedByUid": { "type": "string" }
+      },
+      "required": ["date", "memberUid", "memberName", "status", "workingHours", "baseSalaryPaise", "totalSalaryPaise"]
+    },
+    "SalarySettings": {
+      "title": "SalarySettings",
+      "description": "Room general settings for Job Regular rates",
+      "type": "object",
+      "properties": {
+        "standardHours": { "type": "number" },
+        "standardDailyRatePaise": { "type": "number" },
+        "extendedHours": { "type": "number" },
+        "extendedDailyRatePaise": { "type": "number" },
+        "otHourlyRatePaise": { "type": "number" },
+        "referenceMonthlySalaryPaise": { "type": "number" }
+      },
+      "required": ["standardHours", "standardDailyRatePaise", "extendedHours", "extendedDailyRatePaise", "otHourlyRatePaise"]
+    },
+    "GroceryItem": {
+      "title": "GroceryItem",
+      "description": "Shared room grocery / ration checklist item",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "quantity": { "type": "string" },
+        "category": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "bought"] },
+        "addedByUid": { "type": "string" },
+        "addedByName": { "type": "string" },
+        "boughtByUid": { "type": "string" },
+        "boughtByName": { "type": "string" },
+        "boughtCostPaise": { "type": "number" },
+        "convertedToExpenseId": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["name", "status", "addedByUid", "addedByName", "createdAt"]
+    },
+    "RoomNotice": {
+      "title": "RoomNotice",
+      "description": "Notice board post or room info (WiFi, Landlord, Electricity, Rules)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "category": { "type": "string", "enum": ["wifi", "landlord", "electricity", "rule", "other"] },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "pinned": { "type": "boolean" },
+        "meta": { "type": "object" },
+        "createdByUid": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["category", "title", "createdByUid", "createdByName", "createdAt"]
+    },
+    "SpinChoreRecord": {
+      "title": "SpinChoreRecord",
+      "description": "Roommate Chores Gamble spin duty assignment record",
+      "type": "object",
+      "properties": {
+        "choreTitle": { "type": "string" },
+        "choreIcon": { "type": "string" },
+        "selectedMemberUid": { "type": "string" },
+        "selectedMemberName": { "type": "string" },
+        "spunByUid": { "type": "string" },
+        "spunByName": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "completed"] },
+        "createdAt": { "type": "string" },
+        "completedAt": { "type": "string" },
+        "completedByUid": { "type": "string" }
+      },
+      "required": ["choreTitle", "selectedMemberUid", "selectedMemberName", "spunByUid", "spunByName", "status", "createdAt"]
+    },
+    "SystemSetting": {
+      "title": "SystemSetting",
+      "description": "Global application configuration such as maintenance mode, live app releases, branding, feature switches, and broadcast announcements",
+      "type": "object",
+      "properties": {
+        "maintenanceActive": { "type": "boolean" },
+        "maintenanceTitle": { "type": "string" },
+        "maintenanceMessage": { "type": "string" },
+        "estimatedTime": { "type": "string" },
+        "version": { "type": "string" },
+        "buildId": { "type": "string" },
+        "title": { "type": "string" },
+        "notes": { "type": "string" },
+        "features": { "type": "array" },
+        "apkUrl": { "type": "string" },
+        "apkSizeLabel": { "type": "string" },
+        "forcePrompt": { "type": "boolean" },
+        "appName": { "type": "string" },
+        "appTagline": { "type": "string" },
+        "developerCredit": { "type": "string" },
+        "logoUrl": { "type": "string" },
+        "logoPreset": {
+          "type": "string",
+          "enum": ["forest-ledger", "sapphire-vault", "obsidian-gold", "crimson-ruby", "custom"]
+        },
+        "accentTheme": {
+          "type": "string",
+          "enum": ["emerald", "sapphire", "indigo", "amber", "rose"]
+        },
+        "announcement": { "type": "object" },
+        "featureFlags": { "type": "object" },
+        "merchantUpiId": { "type": "string" },
+        "merchantName": { "type": "string" },
+        "autoActivateOnSubmit": { "type": "boolean" },
+        "plans": { "type": "array" },
+        "promoCodes": { "type": "array" },
+        "grantedUsers": { "type": "object" },
+        "id": { "type": "string" },
+        "active": { "type": "boolean" },
+        "badgeText": { "type": "string" },
+        "headline": { "type": "string" },
+        "description": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "ctaLabel": { "type": "string" },
+        "ctaAction": { "type": "string", "enum": ["pro", "tab", "url", "close"] },
+        "ctaValue": { "type": "string" },
+        "theme": { "type": "string", "enum": ["emerald", "gold", "cobalt", "crimson", "obsidian"] },
+        "layout": { "type": "string", "enum": ["poster", "split", "minimal"] },
+        "frequency": { "type": "string", "enum": ["every_open", "once_per_day", "every_refresh"] },
+        "closeDelaySec": { "type": "number" },
+        "hideForPro": { "type": "boolean" },
+        "showGoProLink": { "type": "boolean" },
+        "viewsCount": { "type": "number" },
+        "clicksCount": { "type": "number" },
+        "updatedAt": { "type": "string" },
+        "updatedBy": { "type": "string" }
+      },
+      "required": ["updatedAt"]
+    },
+    "SecurityLog": {
+      "title": "SecurityLog",
+      "description": "Audit log of admin login attempts including failed attempts",
+      "type": "object",
+      "properties": {
+        "timestamp": { "type": "string" },
+        "attemptedUsername": { "type": "string" },
+        "status": { "type": "string", "enum": ["SUCCESS", "FAILED"] },
+        "reason": { "type": "string" },
+        "userAgent": { "type": "string" },
+        "ip": { "type": "string" }
+      },
+      "required": ["timestamp", "attemptedUsername", "status", "reason"]
+    },
+    "RoomStory": {
+      "title": "RoomStory",
+      "description": "Instagram-style photo, video, or text story shared among room members",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorPhotoURL": { "type": "string" },
+        "mediaType": { "type": "string", "enum": ["image", "video", "text"] },
+        "mediaUrl": { "type": "string" },
+        "textBackground": { "type": "string" },
+        "textContent": { "type": "string" },
+        "caption": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "expiresAt": { "type": "string" },
+        "likes": { "type": "array" },
+        "reactions": { "type": "array" },
+        "viewedBy": { "type": "array" }
+      },
+      "required": ["authorUid", "authorName", "mediaType", "createdAt"]
+    },
+    "RoomMessage": {
+      "title": "RoomMessage",
+      "description": "Real-time room & DM messenger chat message supporting text, voice notes, HD photos, file attachments, and interactive polls",
+      "type": "object",
+      "properties": {
+        "threadId": { "type": "string" },
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderPhotoURL": { "type": "string" },
+        "mediaType": { "type": "string", "enum": ["text", "image", "voice", "file", "poll"] },
+        "text": { "type": "string" },
+        "mentions": { "type": "array" },
+        "mediaUrl": { "type": "string" },
+        "thumbnailUrl": { "type": "string" },
+        "hasChunks": { "type": "boolean" },
+        "chunkCount": { "type": "number" },
+        "isHd": { "type": "boolean" },
+        "imageWidth": { "type": "number" },
+        "imageHeight": { "type": "number" },
+        "fileName": { "type": "string" },
+        "fileMimeType": { "type": "string" },
+        "fileSize": { "type": "number" },
+        "durationSec": { "type": "number" },
+        "waveform": { "type": "array" },
+        "pollQuestion": { "type": "string" },
+        "pollOptions": { "type": "array" },
+        "pollAllowMultiple": { "type": "boolean" },
+        "replyTo": { "type": "object" },
+        "reactions": { "type": "array" },
+        "seenBy": { "type": "array" },
+        "isPinned": { "type": "boolean" },
+        "pinnedByName": { "type": "string" },
+        "isEdited": { "type": "boolean" },
+        "editedAt": { "type": "string" },
+        "isAiResponse": { "type": "boolean" },
+        "aiMode": { "type": "string", "enum": ["fast", "deep"] },
+        "aiLatencyMs": { "type": "number" },
+        "aiAskedByName": { "type": "string" },
+        "aiSenderName": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["senderUid", "senderName", "mediaType", "createdAt"]
+    },
+    "ChatPresence": {
+      "title": "ChatPresence",
+      "description": "Real-time online heartbeat and live typing indicator per room member",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "lastActiveAt": { "type": "string" },
+        "typingThreadId": { "type": "string" },
+        "typingAt": { "type": "string" }
+      },
+      "required": ["uid", "name", "lastActiveAt"]
+    },
+    "SubscriptionOrder": {
+      "title": "SubscriptionOrder",
+      "description": "User Pro membership order record with plan, amount, promo code, UPI UTR reference, and validity dates",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "planId": { "type": "string", "enum": ["monthly", "quarterly", "yearly"] },
+        "planName": { "type": "string" },
+        "amountINR": { "type": "number" },
+        "originalAmountINR": { "type": "number" },
+        "promoCode": { "type": "string" },
+        "upiRef": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "pending", "expired", "revoked"] },
+        "startsAt": { "type": "string" },
+        "expiresAt": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "userName", "planId", "planName", "amountINR", "status", "startsAt", "expiresAt", "createdAt"]
+    },
+    "AiMemoryItem": {
+      "title": "AiMemoryItem",
+      "description": "Private long-term user memory fact remembered by Sky across text and voice calls",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "category": { "type": "string", "enum": ["personal", "relationship", "preference", "room", "goal", "other"] },
+        "fact": { "type": "string", "maxLength": 400 },
+        "importance": { "type": "string", "enum": ["high", "normal"] },
+        "source": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["uid", "category", "fact", "importance", "createdAt", "updatedAt"]
+    },
+    "PersonalWalletEntry": {
+      "title": "PersonalWalletEntry",
+      "description": "100% private personal ledger item for user income, personal spend, savings, and EMIs",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "kind": { "type": "string", "enum": ["income", "expense", "saving", "emi"] },
+        "title": { "type": "string", "maxLength": 140 },
+        "amountPaise": { "type": "number" },
+        "category": { "type": "string", "maxLength": 60 },
+        "date": { "type": "string" },
+        "note": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["uid", "kind", "title", "amountPaise", "category", "date", "createdAt"]
+    },
+    "RecurringBill": {
+      "title": "RecurringBill",
+      "description": "Scheduled recurring room bill such as Rent, WiFi, Maid, Electricity, or Milk",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 140 },
+        "amountPaise": { "type": "number" },
+        "category": { "type": "string" },
+        "frequency": { "type": "string", "enum": ["monthly", "weekly"] },
+        "dueDay": { "type": "number" },
+        "nextDueDate": { "type": "string" },
+        "paidByUid": { "type": "string" },
+        "paidByName": { "type": "string" },
+        "splitBetween": { "type": "array" },
+        "active": { "type": "boolean" },
+        "lastLoggedAt": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["title", "amountPaise", "category", "frequency", "dueDay", "nextDueDate", "paidByUid", "paidByName", "active", "createdByUid", "createdAt"]
+    },
+    "RoomDuty": {
+      "title": "RoomDuty",
+      "description": "Rotating roommate household duty (water, gas cylinder, kitchen cleaning, market)",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 120 },
+        "icon": { "type": "string" },
+        "assigneeOrder": { "type": "array" },
+        "currentIndex": { "type": "number" },
+        "completionsCount": { "type": "number" },
+        "lastCompletedByName": { "type": "string" },
+        "lastCompletedAt": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["title", "assigneeOrder", "currentIndex", "completionsCount", "createdByUid", "createdAt"]
+    },
+    "MusicQueueItem": {
+      "title": "MusicQueueItem",
+      "description": "Shared room music queue item",
+      "type": "object",
+      "properties": {
+        "trackId": { "type": "string" },
+        "title": { "type": "string", "maxLength": 160 },
+        "artist": { "type": "string", "maxLength": 120 },
+        "artworkUrl": { "type": "string" },
+        "previewUrl": { "type": "string" },
+        "source": { "type": "string", "enum": ["saavn", "audius", "itunes", "ambient", "url", "spotify"] },
+        "durationSec": { "type": "number" },
+        "addedByUid": { "type": "string" },
+        "addedByName": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["title", "artist", "source", "addedByUid", "addedByName", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/system_settings/{settingId}": {
+      "schema": "SystemSetting",
+      "description": "Global application settings such as maintenance, startup ads, pro plans, and branding"
+    },
+    "/subscriptions/{subscriptionId}": {
+      "schema": "SubscriptionOrder",
+      "description": "Pro subscription checkout orders per user"
+    },
+    "/admin_security_logs/{logId}": {
+      "schema": "SecurityLog",
+      "description": "Admin security access and failure logs"
+    },
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profiles"
+    },
+    "/rooms/{roomId}": {
+      "schema": "Room",
+      "description": "Rooms metadata and ownership"
+    },
+    "/rooms/{roomId}/members/{memberId}": {
+      "schema": "RoomMember",
+      "description": "Room members subcollection"
+    },
+    "/rooms/{roomId}/expenses/{expenseId}": {
+      "schema": "Expense",
+      "description": "Room shared expenses subcollection"
+    },
+    "/rooms/{roomId}/settlements/{settlementId}": {
+      "schema": "Settlement",
+      "description": "Room settlements subcollection"
+    },
+    "/rooms/{roomId}/attendance/{attendanceId}": {
+      "schema": "AttendanceRecord",
+      "description": "Room job regular attendance subcollection"
+    },
+    "/rooms/{roomId}/settings/general": {
+      "schema": "SalarySettings",
+      "description": "Room general settings document"
+    },
+    "/rooms/{roomId}/groceries/{groceryId}": {
+      "schema": "GroceryItem",
+      "description": "Room grocery and ration items"
+    },
+    "/rooms/{roomId}/notices/{noticeId}": {
+      "schema": "RoomNotice",
+      "description": "Room notice board & essential details"
+    },
+    "/rooms/{roomId}/personal_dues/{dueId}": {
+      "schema": "Expense",
+      "description": "Private 1-on-1 personal dues between room members"
+    },
+    "/rooms/{roomId}/mess_attendance/{recordId}": {
+      "schema": "AttendanceRecord",
+      "description": "Daily Mess meal attendance and cost tracking per member"
+    },
+    "/rooms/{roomId}/activity/{activityId}": {
+      "schema": "SecurityLog",
+      "description": "Room activity history feed"
+    },
+    "/rooms/{roomId}/notifications/{notificationId}": {
+      "schema": "RoomNotice",
+      "description": "Room routine and urgent alert notifications"
+    },
+    "/rooms/{roomId}/spins/{spinId}": {
+      "schema": "SpinChoreRecord",
+      "description": "Roommate chores gamble spin history and duty assignments"
+    },
+    "/rooms/{roomId}/stories/{storyId}": {
+      "schema": "RoomStory",
+      "description": "Room Instagram-like stories with photo/video/text and likes"
+    },
+    "/rooms/{roomId}/messages/{messageId}": {
+      "schema": "RoomMessage",
+      "description": "Room & DM real-time messenger chat messages with text, voice notes, HD images, files, and polls"
+    },
+    "/users/{userId}/ai_memories/{memoryId}": {
+      "schema": "AiMemoryItem",
+      "description": "Strictly private long-term memories remembered by Sky for this user"
+    },
+    "/users/{userId}/personal_wallet/{entryId}": {
+      "schema": "PersonalWalletEntry",
+      "description": "Strictly private personal income, expenses, savings, and EMIs for this user"
+    },
+    "/rooms/{roomId}/recurring_bills/{billId}": {
+      "schema": "RecurringBill",
+      "description": "Scheduled recurring room bills and rent autopay reminders"
+    },
+    "/rooms/{roomId}/duties/{dutyId}": {
+      "schema": "RoomDuty",
+      "description": "Rotating roommate tasks and household duty schedule"
+    },
+    "/rooms/{roomId}/music_queue/{trackId}": {
+      "schema": "MusicQueueItem",
+      "description": "Shared room glass music studio playlist queue"
+    },
+    "/rooms/{roomId}/chat_presence/{presenceUid}": {
+      "schema": "ChatPresence",
+      "description": "Live online status and typing indicator for room members in messenger"
+    }
+  }
+}

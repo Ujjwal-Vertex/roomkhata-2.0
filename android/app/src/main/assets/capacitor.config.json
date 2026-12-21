@@ -1,0 +1,20 @@
+{
+	"appId": "com.roomkhata.app",
+	"appName": "Room Khata",
+	"webDir": "dist",
+	"bundledWebRuntime": false,
+	"android": {
+		"allowMixedContent": true,
+		"captureInput": true,
+		"webContentsDebuggingEnabled": true
+	},
+	"server": {
+		"androidScheme": "https",
+		"cleartext": true
+	},
+	"plugins": {
+		"SystemBars": {
+			"insetsHandling": "disable"
+		}
+	}
+}

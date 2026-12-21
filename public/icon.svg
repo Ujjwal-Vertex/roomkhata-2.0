@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="rkStudioBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#052E22" />
+      <stop offset="52%" stop-color="#0E543C" />
+      <stop offset="100%" stop-color="#1C875C" />
+    </linearGradient>
+    <linearGradient id="rkAccent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6EE7B7" />
+      <stop offset="100%" stop-color="#10B981" />
+    </linearGradient>
+    <linearGradient id="rkInk" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#E2F8EE" />
+    </linearGradient>
+  </defs>
+
+  <rect x="8" y="8" width="496" height="496" rx="124" fill="url(#rkStudioBg)" />
+  <rect x="16" y="16" width="480" height="480" rx="116" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="6" />
+
+  <path d="M96 226 L256 104 L416 226 L388 258 L256 156 L124 258 Z" fill="url(#rkInk)" />
+  <path d="M138 258 V364 C138 380 150 392 166 392 H346 C362 392 374 380 374 364 V258" fill="none" stroke="url(#rkAccent)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M174 238 H222 C244 238 256 250 256 268 C256 284 246 294 231 297 L258 348 H226 L203 302 H198 V348 H174 Z M198 259 V282 H218 C227 282 232 277 232 270 C232 263 227 259 218 259 Z" fill="url(#rkInk)" />
+  <path d="M276 238 H300 V284 L334 238 H362 L322 290 L364 348 H334 L300 301 V348 H276 Z" fill="url(#rkAccent)" />
+  <circle cx="256" cy="196" r="14" fill="url(#rkAccent)" />
+</svg>

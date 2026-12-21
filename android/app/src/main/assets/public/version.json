@@ -1,0 +1,16 @@
+{
+  "version": "3.2.2",
+  "buildId": "2026.12.16.322",
+  "releaseDate": "2026-12-16",
+  "title": "ROOMKHATA 3.2.2 — Auto-Sync AI, Google Sign-In & Spotify",
+  "notes": "v3.2.2 automatically syncs your published public server URL to every installed APK on all devices, adds fast cold-start retries and clear inline messages for Ask Sky AI chat and Sky Live Voice Call, routes Open in Chrome reliably, and keeps direct Google Sign-In, Email login first, and Spotify playlist import.",
+  "features": [
+    "Automatic public server URL sync across all installed Android APKs as soon as the app is published and opened once by the owner",
+    "Ask Sky AI chat & Sky Live Voice Call automatically refresh the server URL on retry and retry smoothly through server cold starts",
+    "Clear inline Ask Sky chat notice with 1-tap Open in Chrome action when running before publish, plus cleaner disconnected call input",
+    "Direct Continue with Google in the Android APK alongside instant Email & Password login",
+    "Paste any public Spotify playlist, album, track, short link, or share message (up to 100 tracks) and play full-length songs"
+  ],
+  "apkUrl": "/downloads/RoomKhata-v3.2.2.apk",
+  "apkSizeLabel": "13.6 MB"
+}
