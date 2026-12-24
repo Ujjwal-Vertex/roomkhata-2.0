@@ -31,14 +31,17 @@ export const StoriesTray: React.FC<Props> = ({
 
   // Subscribe to real-time room stories
   useEffect(() => {
-    if (!roomId) return;
+    if (!currentUser?.uid || !roomId) {
+      setStories([]);
+      return;
+    }
     const unsub = storyService.subscribeStories(
       roomId,
       (list) => setStories(list),
       (err) => console.warn('Stories listener notice:', err)
     );
     return () => unsub();
-  }, [roomId]);
+  }, [currentUser?.uid, roomId]);
 
   // Periodically re-check 24h expiry while Dashboard stays open
   useEffect(() => {

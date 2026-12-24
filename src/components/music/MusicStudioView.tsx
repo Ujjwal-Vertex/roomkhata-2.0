@@ -34,6 +34,8 @@ import {
   Loader2,
   Sparkles,
   X,
+  Palette,
+  Moon,
 } from 'lucide-react';
 
 interface Props {
@@ -76,6 +78,10 @@ export const MusicStudioView: React.FC<Props> = ({
     isShuffle,
     spotifyEmbedUrl,
     spotifyCollection,
+    albumPalette,
+    albumColorSyncEnabled,
+    sleepTimerMinutes,
+    sleepTimerRemainingSec,
     playTrack,
     togglePlayPause,
     playNext,
@@ -85,7 +91,15 @@ export const MusicStudioView: React.FC<Props> = ({
     toggleRepeatOne,
     toggleShuffle,
     setSpotifyCollection,
+    setAlbumColorSyncEnabled,
+    setSleepTimer,
   } = useMusic();
+
+  const useSyncPalette = albumColorSyncEnabled && !albumPalette.isDefault;
+  const heroPrimary = useSyncPalette ? albumPalette.primary : '#10B981';
+  const heroSecondary = useSyncPalette ? albumPalette.secondary : '#06B6D4';
+  const heroAccent = useSyncPalette ? albumPalette.accent : '#EC4899';
+  const sleepOptions: Array<number | null> = [null, 15, 30, 45, 60];
 
   const [queryText, setQueryText] = useState('');
   const [searchResults, setSearchResults] = useState<MusicTrack[]>([]);
@@ -316,20 +330,38 @@ export const MusicStudioView: React.FC<Props> = ({
             : 'bg-white/72 border-white/80 text-slate-900 shadow-[0_24px_54px_-18px_rgba(20,61,46,0.18),inset_0_1px_0_rgba(255,255,255,0.95)]'
         }`}
       >
-        {/* Ambient blurred backdrop glow */}
+        {/* Ambient blurred backdrop glow synced to album cover */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full blur-3xl opacity-35"
+          className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full blur-3xl opacity-45 transition-all duration-1000"
           style={{
-            background:
-              heroAmbient?.gradient ||
-              'radial-gradient(circle, rgba(52,199,130,0.6), rgba(56,189,248,0.4))',
+            background: useSyncPalette
+              ? `radial-gradient(circle, rgba(${albumPalette.rgb1},0.7), rgba(${albumPalette.rgb2},0.45), transparent 72%)`
+              : heroAmbient?.gradient ||
+                'radial-gradient(circle, rgba(52,199,130,0.6), rgba(56,189,248,0.4))',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 -left-16 w-64 h-64 rounded-full blur-3xl opacity-30 transition-all duration-1000"
+          style={{
+            background: useSyncPalette
+              ? `radial-gradient(circle, rgba(${albumPalette.rgb3},0.65), transparent 70%)`
+              : 'radial-gradient(circle, rgba(99,102,241,0.45), transparent 70%)',
           }}
         />
 
         <div className="relative z-10 flex flex-col md:flex-row items-center gap-5">
           {/* Frosted Glass Album Art */}
-          <div className="relative w-32 h-32 sm:w-36 sm:h-36 rounded-[24px] overflow-hidden shrink-0 shadow-2xl border border-white/25">
+          <div
+            className="relative w-32 h-32 sm:w-36 sm:h-36 rounded-[24px] overflow-hidden shrink-0 border-2 transition-all duration-700"
+            style={{
+              borderColor: useSyncPalette ? `${heroPrimary}99` : 'rgba(255,255,255,0.25)',
+              boxShadow: isPlaying
+                ? `0 20px 44px -10px rgba(${useSyncPalette ? albumPalette.rgb1 : '16, 185, 129'}, 0.52)`
+                : '0 16px 32px -12px rgba(0,0,0,0.35)',
+            }}
+          >
             {heroTrack.artworkUrl ? (
               <img
                 src={heroTrack.artworkUrl}
@@ -353,7 +385,13 @@ export const MusicStudioView: React.FC<Props> = ({
           {/* Info + Seek + Controls */}
           <div className="flex-1 w-full min-w-0">
             <div className="flex items-center justify-between gap-2 mb-1">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-500/15 text-emerald-500">
+              <span
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold transition-colors duration-700"
+                style={{
+                  backgroundColor: useSyncPalette ? `rgba(${albumPalette.rgb1}, 0.16)` : 'rgba(16,185,129,0.15)',
+                  color: useSyncPalette ? heroPrimary : '#10B981',
+                }}
+              >
                 <Radio className="w-3 h-3" />
                 <span>
                   {heroTrack.source === 'ambient'
@@ -379,7 +417,10 @@ export const MusicStudioView: React.FC<Props> = ({
                       duration: 0.55 + idx * 0.11,
                       ease: 'easeInOut',
                     }}
-                    className="w-1 rounded-full bg-emerald-400"
+                    className="w-1 rounded-full transition-colors duration-700"
+                    style={{
+                      backgroundColor: [heroPrimary, heroSecondary, heroAccent, heroPrimary, heroSecondary][idx],
+                    }}
                   />
                 ))}
               </div>
@@ -450,7 +491,11 @@ export const MusicStudioView: React.FC<Props> = ({
                   }}
                   aria-label={isPlaying ? 'Pause' : 'Play'}
                   className="w-12 h-12 rounded-2xl text-white flex items-center justify-center shadow-lg transition-transform active:scale-92 cursor-pointer"
-                  style={{ background: 'var(--rk-gradient)' }}
+                  style={{
+                    background: useSyncPalette
+                      ? `linear-gradient(135deg, ${heroPrimary}, ${heroSecondary}, ${heroAccent})`
+                      : 'var(--rk-gradient)',
+                  }}
                 >
                   {isPlaying ? (
                     <Pause className="w-5 h-5 fill-current" />
@@ -500,6 +545,81 @@ export const MusicStudioView: React.FC<Props> = ({
                   aria-label="Music volume"
                   className="w-24 accent-emerald-500 h-1.5 cursor-pointer"
                 />
+              </div>
+            </div>
+
+            {/* Album Art Color Sync Toggle & Sleep Timer Bar */}
+            <div className="mt-3.5 pt-3 border-t border-current/10 flex flex-wrap items-center justify-between gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('selection');
+                  setAlbumColorSyncEnabled(!albumColorSyncEnabled);
+                  onNotifySuccess(
+                    !albumColorSyncEnabled
+                      ? 'Album Art Color Sync ON — app glow matches song cover!'
+                      : 'Album Art Color Sync OFF — using classic rainbow glow.'
+                  );
+                }}
+                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
+                  albumColorSyncEnabled
+                    ? isDark
+                      ? 'bg-white/10 border-white/20 text-white'
+                      : 'bg-slate-900/5 border-slate-900/15 text-slate-900'
+                    : isDark
+                    ? 'bg-white/[0.03] border-white/10 text-slate-400'
+                    : 'bg-white/50 border-slate-200 text-slate-500'
+                }`}
+              >
+                <Palette className="w-3.5 h-3.5 shrink-0" style={{ color: heroPrimary }} />
+                <span>Color Sync: {albumColorSyncEnabled ? 'ON' : 'OFF'}</span>
+                <span className="inline-flex items-center gap-1 ml-0.5" aria-hidden="true">
+                  {[heroPrimary, heroSecondary, heroAccent].map((col, idx) => (
+                    <span
+                      key={idx}
+                      className="w-2.5 h-2.5 rounded-full ring-1 ring-white/30 transition-colors duration-700"
+                      style={{ backgroundColor: col }}
+                    />
+                  ))}
+                </span>
+              </button>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold opacity-75 mr-0.5">
+                  <Moon className="w-3.5 h-3.5 text-amber-400" />
+                  <span>
+                    {sleepTimerRemainingSec > 0
+                      ? `Sleep ${formatTimeSec(sleepTimerRemainingSec)}`
+                      : 'Sleep'}
+                  </span>
+                </span>
+                {sleepOptions.map((mins) => {
+                  const selected = mins === null ? sleepTimerMinutes === null : sleepTimerMinutes === mins;
+                  return (
+                    <button
+                      key={mins === null ? 'off' : String(mins)}
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic('selection');
+                        setSleepTimer(mins);
+                        if (mins) {
+                          onNotifySuccess(`Sleep timer set for ${mins} min (smooth fade-out).`);
+                        } else {
+                          onNotifySuccess('Sleep timer turned off.');
+                        }
+                      }}
+                      className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border transition-all cursor-pointer tabular-nums ${
+                        selected
+                          ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-xs'
+                          : isDark
+                          ? 'bg-white/[0.04] border-white/10 text-slate-300 hover:bg-white/10'
+                          : 'bg-white/70 border-slate-200 text-slate-600 hover:bg-white'
+                      }`}
+                    >
+                      {mins === null ? 'Off' : `${mins}m`}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>

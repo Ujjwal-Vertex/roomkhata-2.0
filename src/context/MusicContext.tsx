@@ -9,6 +9,14 @@ import {
   toSpotifyEmbedUrl,
 } from '../services/musicService';
 import { MusicTrack } from '../types';
+import {
+  DEFAULT_ALBUM_PALETTE,
+  extractAlbumPalette,
+  getInstantTrackPalette,
+  getSavedAlbumColorSync,
+  saveAlbumColorSync,
+  type AlbumPalette,
+} from '../lib/albumArtColors';
 
 interface MusicContextValue {
   currentTrack: MusicTrack | null;
@@ -25,6 +33,10 @@ interface MusicContextValue {
   isDuckedForCall: boolean;
   spotifyEmbedUrl: string | null;
   spotifyCollection: SpotifyCollection | null;
+  albumPalette: AlbumPalette;
+  albumColorSyncEnabled: boolean;
+  sleepTimerMinutes: number | null;
+  sleepTimerRemainingSec: number;
   playTrack: (track: MusicTrack, customQueue?: MusicTrack[]) => void;
   togglePlayPause: () => void;
   playNext: () => void;
@@ -38,6 +50,8 @@ interface MusicContextValue {
   setCallDucking: (active: boolean) => void;
   setSpotifyUrl: (url: string | null) => boolean;
   setSpotifyCollection: (collection: SpotifyCollection | null) => void;
+  setAlbumColorSyncEnabled: (enabled: boolean) => void;
+  setSleepTimer: (minutes: number | null) => void;
 }
 
 const MusicContext = createContext<MusicContextValue | null>(null);
@@ -60,6 +74,15 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [isDuckedForCall, setIsDuckedForCall] = useState(false);
   const [spotifyEmbedUrl, setSpotifyEmbedUrl] = useState<string | null>(null);
   const [spotifyCollection, setSpotifyCollectionState] = useState<SpotifyCollection | null>(null);
+  const [albumPalette, setAlbumPalette] = useState<AlbumPalette>(DEFAULT_ALBUM_PALETTE);
+  const [albumColorSyncEnabled, setAlbumColorSyncEnabledState] = useState<boolean>(() =>
+    getSavedAlbumColorSync()
+  );
+  const [sleepTimerMinutes, setSleepTimerMinutes] = useState<number | null>(null);
+  const [sleepTimerRemainingSec, setSleepTimerRemainingSec] = useState<number>(0);
+
+  const sleepFadeBaseVolRef = useRef<number | null>(null);
+  const sleepEndAtRef = useRef<number | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const ambientEngineRef = useRef<AmbientSynthEngine | null>(null);
@@ -457,6 +480,101 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, []);
 
+  const setAlbumColorSyncEnabled = useCallback((enabled: boolean) => {
+    setAlbumColorSyncEnabledState(enabled);
+    saveAlbumColorSync(enabled);
+  }, []);
+
+  const applyHardwareVolume = useCallback((vol: number) => {
+    const eff = duckedRef.current ? Math.min(0.08, vol * 0.12) : vol;
+    if (audioRef.current) {
+      audioRef.current.volume = Math.max(0, Math.min(1, eff));
+    }
+    ambientEngineRef.current?.setVolume(Math.max(0, Math.min(1, eff)));
+  }, []);
+
+  const setSleepTimer = useCallback(
+    (minutes: number | null) => {
+      if (sleepFadeBaseVolRef.current !== null) {
+        applyHardwareVolume(sleepFadeBaseVolRef.current);
+        sleepFadeBaseVolRef.current = null;
+      }
+      if (!minutes || minutes <= 0) {
+        sleepEndAtRef.current = null;
+        setSleepTimerMinutes(null);
+        setSleepTimerRemainingSec(0);
+        return;
+      }
+      const totalSec = Math.round(minutes * 60);
+      sleepEndAtRef.current = Date.now() + totalSec * 1000;
+      setSleepTimerMinutes(minutes);
+      setSleepTimerRemainingSec(totalSec);
+    },
+    [applyHardwareVolume]
+  );
+
+  // Sync dynamic album palette whenever the active track or artwork changes
+  useEffect(() => {
+    let cancelled = false;
+    if (!currentTrack) {
+      setAlbumPalette(DEFAULT_ALBUM_PALETTE);
+      return;
+    }
+    setAlbumPalette(getInstantTrackPalette(currentTrack));
+    void extractAlbumPalette(currentTrack).then((nextPalette) => {
+      if (!cancelled) {
+        setAlbumPalette(nextPalette);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentTrack?.id, currentTrack?.artworkUrl]);
+
+  // Sleep timer countdown with smooth 10-second volume fade-out before pausing
+  useEffect(() => {
+    if (!sleepTimerMinutes || !sleepEndAtRef.current) return;
+    const tick = () => {
+      const endAt = sleepEndAtRef.current;
+      if (!endAt) return;
+      const remSec = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+      setSleepTimerRemainingSec(remSec);
+
+      if (remSec <= 10 && remSec > 0) {
+        if (sleepFadeBaseVolRef.current === null) {
+          sleepFadeBaseVolRef.current = volumeRef.current;
+        }
+        const ratio = remSec / 10;
+        applyHardwareVolume(sleepFadeBaseVolRef.current * ratio);
+      }
+
+      if (remSec <= 0) {
+        const restoreVol = sleepFadeBaseVolRef.current ?? volumeRef.current;
+        sleepEndAtRef.current = null;
+        sleepFadeBaseVolRef.current = null;
+        setSleepTimerMinutes(null);
+        setSleepTimerRemainingSec(0);
+
+        const curr = currentTrackRef.current;
+        if (curr?.source === 'ambient') {
+          stopAmbientTimer();
+          ambientEngineRef.current?.stop();
+        } else if (audioRef.current) {
+          try {
+            audioRef.current.pause();
+          } catch {
+            // ignore
+          }
+        }
+        setIsPlaying(false);
+        applyHardwareVolume(restoreVol);
+      }
+    };
+
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [sleepTimerMinutes, applyHardwareVolume, stopAmbientTimer]);
+
   // OS MediaSession hardware lock-screen / headset controls
   useEffect(() => {
     if (typeof navigator === 'undefined' || !('mediaSession' in navigator) || !currentTrack) {
@@ -509,6 +627,10 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       isDuckedForCall,
       spotifyEmbedUrl,
       spotifyCollection,
+      albumPalette,
+      albumColorSyncEnabled,
+      sleepTimerMinutes,
+      sleepTimerRemainingSec,
       playTrack,
       togglePlayPause,
       playNext,
@@ -522,6 +644,8 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setCallDucking,
       setSpotifyUrl,
       setSpotifyCollection,
+      setAlbumColorSyncEnabled,
+      setSleepTimer,
     }),
     [
       currentTrack,
@@ -538,6 +662,10 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       isDuckedForCall,
       spotifyEmbedUrl,
       spotifyCollection,
+      albumPalette,
+      albumColorSyncEnabled,
+      sleepTimerMinutes,
+      sleepTimerRemainingSec,
       playTrack,
       togglePlayPause,
       playNext,
@@ -550,6 +678,8 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setCallDucking,
       setSpotifyUrl,
       setSpotifyCollection,
+      setAlbumColorSyncEnabled,
+      setSleepTimer,
     ]
   );
 

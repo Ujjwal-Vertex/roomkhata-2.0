@@ -13,6 +13,8 @@ service cloud.firestore {
 
     function isAppAdmin() {
       return isSignedIn() &&
+        'email' in request.auth.token &&
+        'email_verified' in request.auth.token &&
         request.auth.token.email == 'ujjwalkumartripathi@gmail.com' &&
         request.auth.token.email_verified == true;
     }
@@ -142,6 +144,60 @@ service cloud.firestore {
           request.resource.data.amountPaise is number && request.resource.data.amountPaise > 0 && request.resource.data.amountPaise <= 1000000000;
         allow delete: if isValidId(userId) && isValidId(entryId) && isSignedIn() && request.auth.uid == userId;
       }
+
+      // Strictly Private In-App Files Metadata Vault (Owner-only; no raw blobs in Firestore)
+      match /saved_files/{fileId} {
+        allow get: if isValidId(userId) && isValidId(fileId) && isSignedIn() && request.auth.uid == userId;
+        allow list: if isValidId(userId) && isSignedIn() && request.auth.uid == userId;
+        allow create: if isValidId(userId) && isValidId(fileId) && isSignedIn() &&
+          request.auth.uid == userId &&
+          request.resource.data.keys().hasAll(['uid', 'name', 'folder', 'mimeType', 'sizeBytes', 'source', 'createdAt']) &&
+          request.resource.data.keys().hasOnly(['uid', 'name', 'folder', 'mimeType', 'sizeBytes', 'source', 'note', 'externalUrl', 'roomName', 'createdAt']) &&
+          request.resource.data.uid == request.auth.uid &&
+          request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 180 &&
+          request.resource.data.folder in ['reports', 'salary', 'bills', 'docs', 'chat'] &&
+          request.resource.data.mimeType is string && request.resource.data.mimeType.size() <= 120 &&
+          request.resource.data.sizeBytes is number && request.resource.data.sizeBytes >= 0 && request.resource.data.sizeBytes <= 500000000 &&
+          request.resource.data.source in ['pdf_export', 'csv_export', 'excel_export', 'manual_note', 'chat_media'] &&
+          (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 400)) &&
+          (!('externalUrl' in request.resource.data) || (request.resource.data.externalUrl is string && request.resource.data.externalUrl.size() <= 500 && request.resource.data.externalUrl.matches('^https?://.*'))) &&
+          (!('roomName' in request.resource.data) || (request.resource.data.roomName is string && request.resource.data.roomName.size() <= 100)) &&
+          request.resource.data.createdAt is string && request.resource.data.createdAt.size() <= 64;
+        allow update: if isValidId(userId) && isValidId(fileId) && isSignedIn() &&
+          request.auth.uid == userId &&
+          request.resource.data.uid == resource.data.uid &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          request.resource.data.folder in ['reports', 'salary', 'bills', 'docs', 'chat'] &&
+          request.resource.data.source in ['pdf_export', 'csv_export', 'excel_export', 'manual_note', 'chat_media'] &&
+          request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 180;
+        allow delete: if isValidId(userId) && isValidId(fileId) && isSignedIn() && request.auth.uid == userId;
+      }
+
+      // Strictly Private Personal Savings Goals (Owner-only)
+      match /savings_goals/{goalId} {
+        allow get: if isValidId(userId) && isValidId(goalId) && isSignedIn() && request.auth.uid == userId;
+        allow list: if isValidId(userId) && isSignedIn() && request.auth.uid == userId;
+        allow create: if isValidId(userId) && isValidId(goalId) && isSignedIn() &&
+          request.auth.uid == userId &&
+          request.resource.data.keys().hasAll(['uid', 'title', 'targetPaise', 'savedPaise', 'emoji', 'createdAt', 'updatedAt']) &&
+          request.resource.data.keys().hasOnly(['uid', 'title', 'targetPaise', 'savedPaise', 'targetDate', 'emoji', 'createdAt', 'updatedAt']) &&
+          request.resource.data.uid == request.auth.uid &&
+          request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 100 &&
+          request.resource.data.targetPaise is number && request.resource.data.targetPaise > 0 && request.resource.data.targetPaise <= 1000000000 &&
+          request.resource.data.savedPaise is number && request.resource.data.savedPaise >= 0 && request.resource.data.savedPaise <= 1000000000 &&
+          request.resource.data.emoji is string && request.resource.data.emoji.size() <= 16 &&
+          (!('targetDate' in request.resource.data) || (request.resource.data.targetDate is string && request.resource.data.targetDate.size() <= 32)) &&
+          request.resource.data.createdAt is string && request.resource.data.createdAt.size() <= 64 &&
+          request.resource.data.updatedAt is string && request.resource.data.updatedAt.size() <= 64;
+        allow update: if isValidId(userId) && isValidId(goalId) && isSignedIn() &&
+          request.auth.uid == userId &&
+          request.resource.data.uid == resource.data.uid &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          request.resource.data.targetPaise is number && request.resource.data.targetPaise > 0 && request.resource.data.targetPaise <= 1000000000 &&
+          request.resource.data.savedPaise is number && request.resource.data.savedPaise >= 0 && request.resource.data.savedPaise <= 1000000000 &&
+          request.resource.data.updatedAt is string && request.resource.data.updatedAt.size() <= 64;
+        allow delete: if isValidId(userId) && isValidId(goalId) && isSignedIn() && request.auth.uid == userId;
+      }
     }
 
     // Pro Subscription Orders (User can read/query only their own orders and create validated orders)
@@ -194,7 +250,7 @@ service cloud.firestore {
       allow update: if isValidId(roomId) && (
         isAppAdmin() ||
         isRoomAdmin(roomId) ||
-        (resource.data.ownerUid == request.auth.uid) ||
+        (isSignedIn() && resource.data.ownerUid == request.auth.uid) ||
         (
           isSignedIn() &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberCount']) &&
@@ -204,25 +260,29 @@ service cloud.firestore {
         )
       );
 
-      allow delete: if isValidId(roomId) && (isAppAdmin() || isRoomAdmin(roomId) || (resource.data.ownerUid == request.auth.uid));
+      allow delete: if isValidId(roomId) && (
+        isAppAdmin() ||
+        isRoomAdmin(roomId) ||
+        (isSignedIn() && resource.data.ownerUid == request.auth.uid)
+      );
 
       match /members/{memberId} {
         allow get: if isValidId(memberId) && (isRoomMember(roomId) || isAppAdmin());
         allow list: if isRoomMember(roomId) || isAppAdmin();
         allow create: if isSignedIn() && isValidId(memberId) && (
           (request.auth.uid == memberId && request.resource.data.role == 'member') ||
-          (request.auth.uid == memberId && request.resource.data.role == 'admin' && get(/databases/$(database)/documents/rooms/$(roomId)).data.ownerUid == request.auth.uid) ||
+          (request.auth.uid == memberId && request.resource.data.role == 'admin' && exists(/databases/$(database)/documents/rooms/$(roomId)) && get(/databases/$(database)/documents/rooms/$(roomId)).data.ownerUid == request.auth.uid) ||
           isRoomAdmin(roomId) ||
-          (get(/databases/$(database)/documents/rooms/$(roomId)).data.ownerUid == request.auth.uid)
+          (exists(/databases/$(database)/documents/rooms/$(roomId)) && get(/databases/$(database)/documents/rooms/$(roomId)).data.ownerUid == request.auth.uid)
         );
         allow update: if isValidId(memberId) && (
           isRoomAdmin(roomId) ||
-          (get(/databases/$(database)/documents/rooms/$(roomId)).data.ownerUid == request.auth.uid) ||
+          (isSignedIn() && exists(/databases/$(database)/documents/rooms/$(roomId)) && get(/databases/$(database)/documents/rooms/$(roomId)).data.ownerUid == request.auth.uid) ||
           (isSignedIn() && request.auth.uid == memberId && request.resource.data.role == resource.data.role)
         );
         allow delete: if isValidId(memberId) && (
           isRoomAdmin(roomId) ||
-          (get(/databases/$(database)/documents/rooms/$(roomId)).data.ownerUid == request.auth.uid) ||
+          (isSignedIn() && exists(/databases/$(database)/documents/rooms/$(roomId)) && get(/databases/$(database)/documents/rooms/$(roomId)).data.ownerUid == request.auth.uid) ||
           (isSignedIn() && request.auth.uid == memberId)
         );
       }
@@ -241,13 +301,13 @@ service cloud.firestore {
           request.resource.data.title.size() <= 160;
         allow update: if isValidId(expenseId) && (
           isRoomAdmin(roomId) ||
-          (resource.data.ownerUid == request.auth.uid) ||
-          (isRoomMember(roomId) && resource.data.createdByUid == request.auth.uid)
+          (isSignedIn() && 'ownerUid' in resource.data && resource.data.ownerUid == request.auth.uid) ||
+          (isRoomMember(roomId) && 'createdByUid' in resource.data && resource.data.createdByUid == request.auth.uid)
         );
         allow delete: if isValidId(expenseId) && (
           isRoomAdmin(roomId) ||
-          (resource.data.ownerUid == request.auth.uid) ||
-          (isRoomMember(roomId) && resource.data.createdByUid == request.auth.uid)
+          (isSignedIn() && 'ownerUid' in resource.data && resource.data.ownerUid == request.auth.uid) ||
+          (isRoomMember(roomId) && 'createdByUid' in resource.data && resource.data.createdByUid == request.auth.uid)
         );
       }
 
@@ -262,10 +322,14 @@ service cloud.firestore {
           request.resource.data.amountPaise <= 100000000;
         allow update: if isValidId(settlementId) && (
           isRoomAdmin(roomId) ||
-          (resource.data.ownerUid == request.auth.uid) ||
-          (isRoomMember(roomId) && resource.data.createdByUid == request.auth.uid)
+          (isSignedIn() && 'ownerUid' in resource.data && resource.data.ownerUid == request.auth.uid) ||
+          (isRoomMember(roomId) && 'createdByUid' in resource.data && resource.data.createdByUid == request.auth.uid)
         );
-        allow delete: if isValidId(settlementId) && (isRoomAdmin(roomId) || (resource.data.ownerUid == request.auth.uid));
+        allow delete: if isValidId(settlementId) && (
+          isRoomAdmin(roomId) ||
+          (isSignedIn() && 'ownerUid' in resource.data && resource.data.ownerUid == request.auth.uid) ||
+          (isRoomMember(roomId) && 'createdByUid' in resource.data && resource.data.createdByUid == request.auth.uid)
+        );
       }
 
       // Attendance
@@ -290,7 +354,10 @@ service cloud.firestore {
       match /settings/{settingId} {
         allow get: if isValidId(settingId) && isRoomMember(roomId);
         allow list: if isRoomMember(roomId);
-        allow write: if isValidId(settingId) && (isRoomAdmin(roomId) || (exists(/databases/$(database)/documents/rooms/$(roomId)) && get(/databases/$(database)/documents/rooms/$(roomId)).data.ownerUid == request.auth.uid));
+        allow write: if isValidId(settingId) && (
+          isRoomAdmin(roomId) ||
+          (isSignedIn() && exists(/databases/$(database)/documents/rooms/$(roomId)) && get(/databases/$(database)/documents/rooms/$(roomId)).data.ownerUid == request.auth.uid)
+        );
       }
 
       // Activity logs
@@ -345,7 +412,10 @@ service cloud.firestore {
         allow get: if isValidId(spinId) && isRoomMember(roomId);
         allow list: if isRoomMember(roomId);
         allow create, update: if isValidId(spinId) && isRoomMember(roomId);
-        allow delete: if isValidId(spinId) && (isRoomAdmin(roomId) || (isRoomMember(roomId) && resource.data.spunByUid == request.auth.uid));
+        allow delete: if isValidId(spinId) && (
+          isRoomAdmin(roomId) ||
+          (isRoomMember(roomId) && 'spunByUid' in resource.data && resource.data.spunByUid == request.auth.uid)
+        );
       }
 
       // Room Stories & chunked media slices
@@ -353,7 +423,10 @@ service cloud.firestore {
         allow get: if isValidId(storyId) && isRoomMember(roomId);
         allow list: if isRoomMember(roomId);
         allow create, update: if isValidId(storyId) && isRoomMember(roomId);
-        allow delete: if isValidId(storyId) && (isRoomAdmin(roomId) || (isRoomMember(roomId) && resource.data.authorUid == request.auth.uid));
+        allow delete: if isValidId(storyId) && (
+          isRoomAdmin(roomId) ||
+          (isRoomMember(roomId) && 'authorUid' in resource.data && resource.data.authorUid == request.auth.uid)
+        );
 
         match /chunks/{chunkId} {
           allow get: if isValidId(storyId) && isValidId(chunkId) && isRoomMember(roomId);
@@ -367,7 +440,10 @@ service cloud.firestore {
         allow get: if isValidId(notificationId) && isRoomMember(roomId);
         allow list: if isRoomMember(roomId);
         allow create, update: if isValidId(notificationId) && isRoomMember(roomId);
-        allow delete: if isValidId(notificationId) && (isRoomAdmin(roomId) || (isRoomMember(roomId) && resource.data.createdByUid == request.auth.uid));
+        allow delete: if isValidId(notificationId) && (
+          isRoomAdmin(roomId) ||
+          (isRoomMember(roomId) && 'createdByUid' in resource.data && resource.data.createdByUid == request.auth.uid)
+        );
       }
 
       // Room Messenger & chunked media slices
@@ -380,8 +456,11 @@ service cloud.firestore {
           (!('text' in request.resource.data) || (request.resource.data.text is string && request.resource.data.text.size() <= 8000));
         allow update: if isValidId(messageId) && isRoomMember(roomId) &&
           request.resource.data.senderUid == resource.data.senderUid &&
-          request.resource.data.createdAt == resource.data.createdAt;
-        allow delete: if isValidId(messageId) && (isRoomAdmin(roomId) || (isRoomMember(roomId) && resource.data.senderUid == request.auth.uid));
+          (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt);
+        allow delete: if isValidId(messageId) && (
+          isRoomAdmin(roomId) ||
+          (isRoomMember(roomId) && 'senderUid' in resource.data && resource.data.senderUid == request.auth.uid)
+        );
 
         match /chunks/{chunkId} {
           allow get: if isValidId(messageId) && isValidId(chunkId) && isRoomMember(roomId);
@@ -443,6 +522,74 @@ service cloud.firestore {
         allow update: if isValidId(trackId) && isRoomMember(roomId);
         allow delete: if isValidId(trackId) && isRoomMember(roomId);
       }
+
+      // Shared Room Info Vault (Wi-Fi, Landlord, Electricity Meter, Gas, Emergency)
+      match /info_cards/{cardId} {
+        allow get: if isValidId(cardId) && isRoomMember(roomId);
+        allow list: if isRoomMember(roomId);
+        allow create: if isValidId(cardId) && isRoomMember(roomId) &&
+          request.resource.data.keys().hasAll(['category', 'label', 'value', 'isSecret', 'createdByUid', 'updatedAt']) &&
+          request.resource.data.keys().hasOnly(['category', 'label', 'value', 'secondaryValue', 'isSecret', 'createdByUid', 'updatedAt']) &&
+          request.resource.data.createdByUid == request.auth.uid &&
+          request.resource.data.category in ['wifi', 'landlord', 'electricity', 'gas', 'emergency', 'other'] &&
+          request.resource.data.label is string && request.resource.data.label.size() > 0 && request.resource.data.label.size() <= 80 &&
+          request.resource.data.value is string && request.resource.data.value.size() > 0 && request.resource.data.value.size() <= 200 &&
+          (!('secondaryValue' in request.resource.data) || (request.resource.data.secondaryValue is string && request.resource.data.secondaryValue.size() <= 120)) &&
+          request.resource.data.isSecret is bool &&
+          request.resource.data.updatedAt is string && request.resource.data.updatedAt.size() <= 64;
+        allow update: if isValidId(cardId) && isRoomMember(roomId) &&
+          request.resource.data.createdByUid == resource.data.createdByUid &&
+          request.resource.data.category in ['wifi', 'landlord', 'electricity', 'gas', 'emergency', 'other'] &&
+          request.resource.data.label is string && request.resource.data.label.size() > 0 && request.resource.data.label.size() <= 80 &&
+          request.resource.data.value is string && request.resource.data.value.size() > 0 && request.resource.data.value.size() <= 200 &&
+          request.resource.data.updatedAt is string && request.resource.data.updatedAt.size() <= 64;
+        allow delete: if isValidId(cardId) && (isRoomAdmin(roomId) || (isRoomMember(roomId) && resource.data.createdByUid == request.auth.uid));
+      }
+
+      // Monthly Category Budget Guard Limits
+      match /category_budgets/{budgetId} {
+        allow get: if isValidId(budgetId) && isRoomMember(roomId);
+        allow list: if isRoomMember(roomId);
+        allow create, update: if isValidId(budgetId) && isRoomMember(roomId) &&
+          request.resource.data.keys().hasAll(['category', 'monthlyLimitPaise', 'updatedByUid', 'updatedAt']) &&
+          request.resource.data.keys().hasOnly(['category', 'monthlyLimitPaise', 'updatedByUid', 'updatedAt']) &&
+          request.resource.data.category is string && request.resource.data.category.size() > 0 && request.resource.data.category.size() <= 40 &&
+          request.resource.data.monthlyLimitPaise is number && request.resource.data.monthlyLimitPaise > 0 && request.resource.data.monthlyLimitPaise <= 100000000 &&
+          request.resource.data.updatedByUid == request.auth.uid &&
+          request.resource.data.updatedAt is string && request.resource.data.updatedAt.size() <= 64;
+        allow delete: if isValidId(budgetId) && isRoomMember(roomId);
+      }
+    }
+
+    // In-App User Feedback & Bug Reports (create: any signed-in user; read/update/delete: app admin only)
+    function isValidFeedback(data) {
+      return data.keys().hasAll([
+          'uid', 'userName', 'category', 'rating', 'message', 'status', 'appVersion', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'userName', 'userEmail', 'category', 'rating', 'message', 'status',
+          'appVersion', 'theme', 'activeTab', 'createdAt'
+        ]) &&
+        data.uid is string && data.uid == request.auth.uid &&
+        data.userName is string && data.userName.size() > 0 && data.userName.size() <= 120 &&
+        (!('userEmail' in data) || (data.userEmail is string && data.userEmail.size() <= 180)) &&
+        data.category in ['bug', 'design', 'feature', 'love'] &&
+        data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+        data.message is string && data.message.size() >= 3 && data.message.size() <= 1000 &&
+        data.status == 'new' &&
+        data.appVersion is string && data.appVersion.size() > 0 && data.appVersion.size() <= 40 &&
+        (!('theme' in data) || (data.theme is string && data.theme.size() <= 60)) &&
+        (!('activeTab' in data) || (data.activeTab is string && data.activeTab.size() <= 40)) &&
+        data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    match /user_feedback/{feedbackId} {
+      allow create: if isValidId(feedbackId) && isSignedIn() && isValidFeedback(request.resource.data);
+      allow get: if isValidId(feedbackId) && isAppAdmin();
+      allow list: if isAppAdmin();
+      allow update: if isValidId(feedbackId) && isAppAdmin() &&
+        request.resource.data.status in ['new', 'reviewed'];
+      allow delete: if isValidId(feedbackId) && isAppAdmin();
     }
   }
 }

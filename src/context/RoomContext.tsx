@@ -137,6 +137,7 @@ export const RoomProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       },
       (err) => {
+        if (isDisposed) return;
         console.error(
           'Room listener error:',
           JSON.stringify(buildFirestoreErrorInfo(err, OperationType.GET, `rooms/${activeRoomId}`))
@@ -164,6 +165,7 @@ export const RoomProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setMembers(list);
       },
       (err) => {
+        if (isDisposed) return;
         console.error(
           'Members listener error:',
           JSON.stringify(buildFirestoreErrorInfo(err, OperationType.LIST, `rooms/${activeRoomId}/members`))
@@ -184,6 +186,14 @@ export const RoomProvider: React.FC<{ children: React.ReactNode }> = ({ children
       },
       (err) => {
         if (isDisposed) return;
+        const code = (err as { code?: string })?.code;
+        if (code !== 'failed-precondition') {
+          console.error(
+            'Expenses listener error:',
+            JSON.stringify(buildFirestoreErrorInfo(err, OperationType.LIST, `rooms/${activeRoomId}/expenses`))
+          );
+          return;
+        }
         console.warn('Expenses ordered listener error, trying base collection:', err);
         const fallbackUnsub = onSnapshot(
           expensesRef,
@@ -194,6 +204,7 @@ export const RoomProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setExpenses(list2);
           },
           (fallbackErr) => {
+            if (isDisposed) return;
             console.error(
               'Expenses listener error:',
               JSON.stringify(buildFirestoreErrorInfo(fallbackErr, OperationType.LIST, `rooms/${activeRoomId}/expenses`))
@@ -217,6 +228,14 @@ export const RoomProvider: React.FC<{ children: React.ReactNode }> = ({ children
       },
       (err) => {
         if (isDisposed) return;
+        const code = (err as { code?: string })?.code;
+        if (code !== 'failed-precondition') {
+          console.error(
+            'Settlements listener error:',
+            JSON.stringify(buildFirestoreErrorInfo(err, OperationType.LIST, `rooms/${activeRoomId}/settlements`))
+          );
+          return;
+        }
         console.warn('Settlements ordered listener error, trying base collection:', err);
         const fallbackUnsub = onSnapshot(
           settlementsRef,
@@ -227,6 +246,7 @@ export const RoomProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setSettlements(list2);
           },
           (fallbackErr) => {
+            if (isDisposed) return;
             console.error(
               'Settlements listener error:',
               JSON.stringify(buildFirestoreErrorInfo(fallbackErr, OperationType.LIST, `rooms/${activeRoomId}/settlements`))
@@ -248,6 +268,7 @@ export const RoomProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setAttendanceRecords(list);
       },
       (err) => {
+        if (isDisposed) return;
         console.error(
           'Attendance listener error:',
           JSON.stringify(buildFirestoreErrorInfo(err, OperationType.LIST, `rooms/${activeRoomId}/attendance`))
@@ -266,6 +287,7 @@ export const RoomProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setMessAttendanceRecords(list);
       },
       (err) => {
+        if (isDisposed) return;
         console.error(
           'Mess attendance listener error:',
           JSON.stringify(buildFirestoreErrorInfo(err, OperationType.LIST, `rooms/${activeRoomId}/mess_attendance`))
@@ -287,6 +309,7 @@ export const RoomProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setLoading(false);
       },
       (err) => {
+        if (isDisposed) return;
         console.error(
           'Settings listener error:',
           JSON.stringify(buildFirestoreErrorInfo(err, OperationType.GET, `rooms/${activeRoomId}/settings/general`))
@@ -333,6 +356,14 @@ export const RoomProvider: React.FC<{ children: React.ReactNode }> = ({ children
       },
       (err) => {
         if (isDisposed) return;
+        const code = (err as { code?: string })?.code;
+        if (code !== 'failed-precondition') {
+          console.error(
+            'Personal dues listener error:',
+            JSON.stringify(buildFirestoreErrorInfo(err, OperationType.LIST, `rooms/${activeRoomId}/personal_dues`))
+          );
+          return;
+        }
         console.warn('Personal dues ordered query fallback:', err);
         const fallbackUnsub = onSnapshot(
           duesRef,
@@ -367,6 +398,7 @@ export const RoomProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setPersonalDues(list2);
           },
           (fallbackErr) => {
+            if (isDisposed) return;
             console.error(
               'Personal dues listener error:',
               JSON.stringify(buildFirestoreErrorInfo(fallbackErr, OperationType.LIST, `rooms/${activeRoomId}/personal_dues`))

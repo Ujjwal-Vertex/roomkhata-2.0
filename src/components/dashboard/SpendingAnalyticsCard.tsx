@@ -89,8 +89,8 @@ export const SpendingAnalyticsCard: React.FC<Props> = ({
   const topChartStats = categoryStats.slice(0, 6);
 
   return (
-    <div className="rk-card p-4 sm:p-5 space-y-3.5">
-      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200/80 dark:border-white/[0.08]">
+    <div className="rk-card p-4 sm:p-5 space-y-4">
+      <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-white/[0.08]">
         <div className="flex items-center gap-2.5 min-w-0">
           <div
             className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
@@ -122,14 +122,15 @@ export const SpendingAnalyticsCard: React.FC<Props> = ({
 
       {topSpender && (
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Highest contributor: <strong className={isDark ? 'text-white' : 'text-slate-900'}>{topSpender}</strong>
+          Top contributor:{' '}
+          <strong className={isDark ? 'text-white' : 'text-slate-900'}>{topSpender}</strong>
         </p>
       )}
 
       {/* Recharts Category Distribution Chart */}
-      <div className="w-full h-[180px]">
+      <div className="w-full h-[175px]">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={topChartStats} margin={{ top: 6, right: 6, left: -16, bottom: 0 }}>
+          <BarChart data={topChartStats} margin={{ top: 6, right: 4, left: -18, bottom: 0 }}>
             <CartesianGrid
               strokeDasharray="3 3"
               stroke={isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)'}
@@ -155,18 +156,23 @@ export const SpendingAnalyticsCard: React.FC<Props> = ({
                 return (
                   <div
                     className={`p-2.5 rounded-xl text-xs shadow-lg border ${
-                      isDark ? 'bg-[#121A16] border-white/15 text-white' : 'bg-white border-slate-200 text-slate-900'
+                      isDark
+                        ? 'bg-[#121A16] border-white/15 text-white'
+                        : 'bg-white border-slate-200 text-slate-900'
                     }`}
                   >
                     <p className="font-bold">{row.category}</p>
-                    <p className="font-mono font-bold tabular-nums" style={{ color: 'var(--rk-accent)' }}>
+                    <p
+                      className="font-mono font-bold tabular-nums"
+                      style={{ color: 'var(--rk-accent)' }}
+                    >
                       {formatINR(row.amountPaise)} ({row.percent}%)
                     </p>
                   </div>
                 );
               }}
             />
-            <Bar dataKey="amountRupees" radius={[6, 6, 0, 0]} maxBarSize={32}>
+            <Bar dataKey="amountRupees" radius={[8, 8, 2, 2]} maxBarSize={32}>
               {topChartStats.map((entry) => (
                 <Cell key={entry.category} fill={entry.colorHex} />
               ))}
@@ -175,20 +181,37 @@ export const SpendingAnalyticsCard: React.FC<Props> = ({
         </ResponsiveContainer>
       </div>
 
-      {/* Clean Category List */}
-      <div className="divide-y divide-slate-200/70 dark:divide-white/[0.06] pt-1">
+      {/* Category Share Bars */}
+      <div className="space-y-2.5 pt-1">
         {topChartStats.map((stat) => (
-          <div key={stat.category} className="py-2 flex items-center justify-between gap-2 text-xs sm:text-[13px]">
-            <span className="flex items-center gap-2 min-w-0">
-              <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: stat.colorHex }} />
-              <span className={`font-semibold truncate ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                {stat.category}
+          <div key={stat.category} className="space-y-1">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="flex items-center gap-2 min-w-0">
+                <span
+                  className="w-2.5 h-2.5 rounded-full shrink-0"
+                  style={{ backgroundColor: stat.colorHex }}
+                />
+                <span className={`font-semibold truncate ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                  {stat.category}
+                </span>
+                <span className="text-slate-400 tabular-nums">{stat.percent}%</span>
               </span>
-              <span className="text-xs text-slate-400 tabular-nums">({stat.percent}%)</span>
-            </span>
-            <span className="font-mono font-bold tabular-nums shrink-0" style={{ color: 'var(--rk-accent)' }}>
-              {formatINR(stat.amountPaise)}
-            </span>
+              <span
+                className="font-mono font-bold tabular-nums shrink-0"
+                style={{ color: isDark ? '#F0FAF5' : '#0F241B' }}
+              >
+                {formatINR(stat.amountPaise)}
+              </span>
+            </div>
+            <div className="h-1.5 rounded-full bg-slate-200/80 dark:bg-white/[0.08] overflow-hidden">
+              <div
+                className="h-full rounded-full transition-all duration-500"
+                style={{
+                  width: `${Math.max(4, stat.percent)}%`,
+                  backgroundColor: stat.colorHex,
+                }}
+              />
+            </div>
           </div>
         ))}
       </div>

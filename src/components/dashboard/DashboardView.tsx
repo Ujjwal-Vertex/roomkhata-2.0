@@ -5,9 +5,10 @@ import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useAdmin } from '../../context/AdminContext';
 import { useSubscription } from '../../context/SubscriptionContext';
+import { useMusic } from '../../context/MusicContext';
+import { MusicEqualizerBars } from '../music/MusicAmbientGlow';
 import { triggerHaptic } from '../../lib/haptics';
 import { AnimatedRupee } from '../common/AnimatedRupee';
-import { SummaryCards } from './SummaryCard';
 import { MonthlySummaryCard } from './MonthlySummaryCard';
 import { ClearHisabBoard } from './ClearHisabBoard';
 import { SpendingAnalyticsCard } from './SpendingAnalyticsCard';
@@ -19,7 +20,6 @@ import { SettlementModal } from '../settlements/SettlementModal';
 import { AddMemberModal } from '../members/AddMemberModal';
 import { UPIQRCodeModal } from '../settlements/UPIQRCodeModal';
 import { WhatsAppReminderModal } from '../settlements/WhatsAppReminderModal';
-import { StoriesTray } from '../stories/StoriesTray';
 import { RoomInviteQRCodeModal } from '../room/RoomInviteQRCodeModal';
 import type { PublicPageId } from '../common/PublicPagesModal';
 import { DebtRelation, RoomMessage } from '../../types';
@@ -66,6 +66,18 @@ import {
   Fingerprint,
   RefreshCw,
   ImageDown,
+  Eye,
+  EyeOff,
+  Play,
+  Pause,
+  SkipForward,
+  Wallet,
+  Scale,
+  ArrowUpRight,
+  ArrowDownLeft,
+  LayoutGrid,
+  Activity,
+  Music2,
 } from 'lucide-react';
 
 interface Props {
@@ -81,8 +93,11 @@ interface Props {
   onOpenTour?: () => void;
 }
 
-type ActivityFilter = 'all' | 'i_paid' | 'i_shared' | 'payments';
+type ActivityFilter = 'all' | 'i_paid' | 'i_shared';
 type DateRangeFilter = 'today' | 'week' | 'month' | 'all' | 'custom';
+type CockpitTab = 'overview' | 'analytics' | 'insights' | 'shortcuts';
+
+const PRIVACY_KEY = 'rk_hide_amounts_v1';
 
 export const DashboardView: React.FC<Props> = ({
   setActiveTab,
@@ -109,10 +124,27 @@ export const DashboardView: React.FC<Props> = ({
     financialSummary,
   } = useRoom();
   const { userProfile, currentUser } = useAuth();
-  const { isDark, dashboardPrefs } = useTheme();
+  const { isDark } = useTheme();
   const { appConfig } = useAdmin();
   const { budgetSettings, saveBudgetSettings } = useSubscription();
+  const {
+    currentTrack,
+    isPlaying,
+    albumPalette,
+    albumColorSyncEnabled,
+    togglePlayPause,
+    playNext,
+  } = useMusic();
   const flags = appConfig.featureFlags;
+
+  const [cockpitTab, setCockpitTab] = useState<CockpitTab>('overview');
+  const [hideAmounts, setHideAmounts] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(PRIVACY_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
 
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
   const [isSettlementModalOpen, setIsSettlementModalOpen] = useState(false);
@@ -123,7 +155,7 @@ export const DashboardView: React.FC<Props> = ({
   const [whatsappReminderDebt, setWhatsappReminderDebt] = useState<DebtRelation | null>(null);
 
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>('all');
-  const [dateRange, setDateRange] = useState<DateRangeFilter>('all');
+  const [dateRange, setDateRange] = useState<DateRangeFilter>('month');
   const [customStartDate, setCustomStartDate] = useState<string>('');
   const [customEndDate, setCustomEndDate] = useState<string>('');
   const [copiedRoomId, setCopiedRoomId] = useState(false);
@@ -138,6 +170,31 @@ export const DashboardView: React.FC<Props> = ({
   const exportMenuRef = useRef<HTMLDivElement | null>(null);
   const myName = userProfile?.name || currentUser?.displayName || 'Roommate';
   const myUid = currentUser?.uid || '';
+
+  const useSyncPalette = albumColorSyncEnabled && isPlaying && Boolean(currentTrack) && !albumPalette.isDefault;
+  const syncColors: [string, string, string] | undefined = useSyncPalette
+    ? [albumPalette.primary, albumPalette.secondary, albumPalette.accent]
+    : undefined;
+
+  const maskMoney = (paise: number, showSign = false) => {
+    if (hideAmounts) return showSign ? '₹••••' : '₹••••';
+    const formatted = formatINR(Math.abs(paise));
+    if (!showSign) return paise < 0 ? `-${formatted}` : formatted;
+    return paise > 0 ? `+${formatted}` : paise < 0 ? `-${formatted}` : formatted;
+  };
+
+  const togglePrivacyMode = () => {
+    triggerHaptic('selection');
+    setHideAmounts((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(PRIVACY_KEY, next ? '1' : '0');
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     setBudgetInputINR(String(budgetSettings.monthlyBudgetINR));
@@ -171,7 +228,7 @@ export const DashboardView: React.FC<Props> = ({
   };
 
   useEffect(() => {
-    if (!roomId) {
+    if (!currentUser?.uid || !roomId) {
       setRoomMessages([]);
       return;
     }
@@ -181,13 +238,24 @@ export const DashboardView: React.FC<Props> = ({
       () => {}
     );
     return () => unsub();
-  }, [roomId]);
+  }, [currentUser?.uid, roomId]);
 
   const todayStr = useMemo(() => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
       now.getDate()
     ).padStart(2, '0')}`;
+  }, []);
+
+  const daysMeta = useMemo(() => {
+    const now = new Date();
+    const totalDays = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const passed = Math.max(1, now.getDate());
+    return {
+      totalDays,
+      passed,
+      left: Math.max(0, totalDays - now.getDate()),
+    };
   }, []);
 
   const todayAttendance = useMemo(() => {
@@ -200,9 +268,13 @@ export const DashboardView: React.FC<Props> = ({
     return messAttendanceRecords.find((r) => r.memberUid === myUid && r.date === todayStr);
   }, [messAttendanceRecords, myUid, todayStr]);
 
-  const myNetBalancePaise = useMemo(() => {
-    if (!myUid) return 0;
-    return financialSummary.memberBalances.find((m) => m.uid === myUid)?.netBalancePaise ?? 0;
+  const myBalanceStats = useMemo(() => {
+    const found = myUid ? financialSummary.memberBalances.find((m) => m.uid === myUid) : undefined;
+    return {
+      netPaise: found?.netBalancePaise ?? 0,
+      paidPaise: found?.totalPaidPaise ?? 0,
+      sharePaise: found?.totalSharePaise ?? 0,
+    };
   }, [financialSummary.memberBalances, myUid]);
 
   const chatSummary = useMemo(() => {
@@ -262,7 +334,6 @@ export const DashboardView: React.FC<Props> = ({
         sharePaise: m.totalSharePaise,
         netPaise: m.netBalancePaise,
       }));
-
       await exportMonthlyReportToPDF(
         room?.name || 'Shared Living',
         roomId || 'RL',
@@ -272,8 +343,7 @@ export const DashboardView: React.FC<Props> = ({
         memberBalances
       );
       onNotifySuccess('PDF statement downloaded!');
-    } catch (err: any) {
-      console.error('PDF export error:', err);
+    } catch {
       onNotifyError('Failed to generate PDF statement.');
     } finally {
       setIsExportingPDF(false);
@@ -298,8 +368,7 @@ export const DashboardView: React.FC<Props> = ({
         personalDues,
       });
       onNotifySuccess('Excel workbook (.xls) exported!');
-    } catch (err: any) {
-      console.error('Excel export error:', err);
+    } catch {
       onNotifyError('Failed to export Excel workbook.');
     }
   };
@@ -348,6 +417,9 @@ export const DashboardView: React.FC<Props> = ({
 
   const budgetCapPaise = Math.max(100, budgetSettings.monthlyBudgetINR) * 100;
   const budgetPct = Math.min(100, Math.round((currentMonthSpendPaise / budgetCapPaise) * 100));
+  const dailyPacePaise = Math.round(currentMonthSpendPaise / daysMeta.passed);
+  const dailyTargetPaise = Math.round(budgetCapPaise / daysMeta.totalDays);
+  const isOverPace = dailyPacePaise > dailyTargetPaise;
 
   const { dateStartStr, dateEndStr, dateRangeLabel, activeWindowDays } = useMemo(() => {
     if (dateRange === 'today') {
@@ -359,7 +431,7 @@ export const DashboardView: React.FC<Props> = ({
       const start = `${weekAgo.getFullYear()}-${String(weekAgo.getMonth() + 1).padStart(2, '0')}-${String(
         weekAgo.getDate()
       ).padStart(2, '0')}`;
-      return { dateStartStr: start, dateEndStr: todayStr, dateRangeLabel: 'Last 7 Days', activeWindowDays: 7 };
+      return { dateStartStr: start, dateEndStr: todayStr, dateRangeLabel: '7 Days', activeWindowDays: 7 };
     }
     if (dateRange === 'month') {
       const now = new Date();
@@ -382,7 +454,7 @@ export const DashboardView: React.FC<Props> = ({
       return {
         dateStartStr: start,
         dateEndStr: end,
-        dateRangeLabel: start || end ? `${start || '...'} → ${end || '...'}` : 'Custom Range',
+        dateRangeLabel: start || end ? `${start || '...'} → ${end || '...'}` : 'Custom',
         activeWindowDays: days,
       };
     }
@@ -470,15 +542,13 @@ export const DashboardView: React.FC<Props> = ({
       isPayerMe: boolean;
     }> = [];
 
-    filteredExpenses.forEach((e) => {
+    expenses.forEach((e) => {
       const isPayerMe = e.paidByUid === myUid;
       const mySplit = e.splitDetails?.find((d) => d.uid === myUid);
       const isParticipant = Boolean(mySplit) || (Array.isArray(e.splitBetween) && e.splitBetween.includes(myUid));
-
       if (!isPayerMe && !isParticipant) return;
       if (activityFilter === 'i_paid' && !isPayerMe) return;
       if (activityFilter === 'i_shared' && (!isParticipant || isPayerMe)) return;
-      if (activityFilter === 'payments') return;
 
       combined.push({
         id: e.id,
@@ -493,10 +563,9 @@ export const DashboardView: React.FC<Props> = ({
       });
     });
 
-    filteredSettlements.forEach((s) => {
+    settlements.forEach((s) => {
       const isFromMe = s.fromUid === myUid;
       const isToMe = s.toUid === myUid;
-
       if (!isFromMe && !isToMe) return;
       if (activityFilter === 'i_paid' && !isFromMe) return;
       if (activityFilter === 'i_shared') return;
@@ -506,7 +575,7 @@ export const DashboardView: React.FC<Props> = ({
         type: 'settlement',
         date: s.date,
         timestamp: new Date(s.date).getTime(),
-        title: `Payment: ${s.fromName} → ${s.toName}`,
+        title: `${s.fromName} → ${s.toName}`,
         amountPaise: s.amountPaise,
         payerName: s.fromName,
         isPayerMe: isFromMe,
@@ -515,7 +584,7 @@ export const DashboardView: React.FC<Props> = ({
 
     combined.sort((a, b) => b.timestamp - a.timestamp);
     return combined.slice(0, 6);
-  }, [filteredExpenses, filteredSettlements, activityFilter, myUid]);
+  }, [expenses, settlements, activityFilter, myUid]);
 
   const quickServices = useMemo(() => {
     const list: Array<{
@@ -526,881 +595,687 @@ export const DashboardView: React.FC<Props> = ({
       tone: string;
       badge?: number;
     }> = [
-      {
-        id: 'khata',
-        label: 'Expenses',
-        subtitle: 'Shared bills',
-        icon: Receipt,
-        tone: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400',
-      },
-      {
-        id: 'settlements',
-        label: 'Settle Up',
-        subtitle: 'Pay or remind',
-        icon: ArrowLeftRight,
-        tone: 'bg-teal-500/12 text-teal-600 dark:text-teal-400',
-      },
+      { id: 'khata', label: 'Expenses', subtitle: 'Shared bills', icon: Receipt, tone: 'bg-emerald-500/12 text-emerald-500' },
+      { id: 'settlements', label: 'Settle Up', subtitle: 'Pay or remind', icon: ArrowLeftRight, tone: 'bg-teal-500/12 text-teal-500' },
     ];
-
     if (flags.enableMessenger !== false) {
       list.push({
         id: 'messenger',
         label: 'Messenger',
-        subtitle: 'Chat & AI',
+        subtitle: 'Chat & Ask Sky',
         icon: MessageCircle,
-        tone: 'bg-sky-500/12 text-sky-600 dark:text-sky-400',
+        tone: 'bg-sky-500/12 text-sky-500',
         badge: chatSummary.unreadCount > 0 ? chatSummary.unreadCount : undefined,
       });
     }
     if (flags.enablePersonalDues !== false) {
-      list.push({
-        id: 'personal_dues',
-        label: '1-on-1 Dues',
-        subtitle: 'Private loans',
-        icon: Lock,
-        tone: 'bg-amber-500/12 text-amber-600 dark:text-amber-400',
-      });
+      list.push({ id: 'personal_dues', label: '1-on-1 Dues', subtitle: 'Private loans', icon: Lock, tone: 'bg-amber-500/12 text-amber-500' });
     }
     if (flags.enableGrocery !== false) {
-      list.push({
-        id: 'grocery',
-        label: 'Groceries',
-        subtitle: 'Room ration',
-        icon: ShoppingCart,
-        tone: 'bg-lime-500/15 text-lime-700 dark:text-lime-400',
-      });
+      list.push({ id: 'grocery', label: 'Groceries', subtitle: 'Room ration', icon: ShoppingCart, tone: 'bg-lime-500/15 text-lime-600 dark:text-lime-400' });
     }
     if (flags.enableNotices !== false) {
-      list.push({
-        id: 'notices',
-        label: 'Notices',
-        subtitle: 'Pinned notes',
-        icon: Pin,
-        tone: 'bg-indigo-500/12 text-indigo-600 dark:text-indigo-400',
-      });
+      list.push({ id: 'notices', label: 'Notices', subtitle: 'Pinned notes', icon: Pin, tone: 'bg-indigo-500/12 text-indigo-500' });
     }
     if (flags.enableJobRegular !== false) {
-      list.push({
-        id: 'job',
-        label: 'Job & Shifts',
-        subtitle: 'Hours & salary',
-        icon: Briefcase,
-        tone: 'bg-blue-500/12 text-blue-600 dark:text-blue-400',
-      });
+      list.push({ id: 'job', label: 'Job & Shifts', subtitle: 'Hours & salary', icon: Briefcase, tone: 'bg-blue-500/12 text-blue-500' });
     }
     if (flags.enableMess !== false) {
-      list.push({
-        id: 'mess',
-        label: 'Mess Log',
-        subtitle: 'Daily meals',
-        icon: Utensils,
-        tone: 'bg-orange-500/12 text-orange-600 dark:text-orange-400',
-      });
+      list.push({ id: 'mess', label: 'Mess Log', subtitle: 'Daily meals', icon: Utensils, tone: 'bg-orange-500/12 text-orange-500' });
     }
     if (flags.enableReports !== false) {
-      list.push({
-        id: 'reports',
-        label: 'Statements',
-        subtitle: 'PDF & Excel',
-        icon: BarChart3,
-        tone: 'bg-violet-500/12 text-violet-600 dark:text-violet-400',
-      });
+      list.push({ id: 'reports', label: 'Statements', subtitle: 'PDF & Excel', icon: BarChart3, tone: 'bg-violet-500/12 text-violet-500' });
     }
-    list.push({
-      id: 'members',
-      label: 'Members',
-      subtitle: `${members.length} roommates`,
-      icon: Users,
-      tone: 'bg-slate-500/12 text-slate-600 dark:text-slate-300',
-    });
-
-    return list.slice(0, 8);
+    list.push({ id: 'music', label: 'Music Studio', subtitle: 'Sync & Sleep', icon: Music2, tone: 'bg-pink-500/12 text-pink-500' });
+    list.push({ id: 'members', label: 'Members', subtitle: `${members.length} roommates`, icon: Users, tone: 'bg-slate-500/12 text-slate-500 dark:text-slate-300' });
+    return list;
   }, [flags, chatSummary.unreadCount, members.length]);
 
+  const greetingText = useMemo(() => {
+    const h = new Date().getHours();
+    if (h < 12) return 'Good morning';
+    if (h < 17) return 'Good afternoon';
+    return 'Good evening';
+  }, []);
+
+  const balancePositive = myBalanceStats.netPaise > 0;
+  const balanceNegative = myBalanceStats.netPaise < 0;
+
   return (
-    <div className="space-y-5">
-      {/* 1. Stories Tray */}
-      {flags.enableStories !== false && (
-        <StoriesTray
-          onOpenMessenger={() => setActiveTab('messenger')}
-          onNotifySuccess={onNotifySuccess}
-          onNotifyError={onNotifyError}
+    <div className="space-y-2.5 sm:space-y-3">
+      {/* 1. COMPACT EXECUTIVE HERO COCKPIT (synced with Album Art Color Sync) */}
+      <motion.section
+        aria-label="Room Overview"
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+        className="rk-hero-band rounded-[24px] text-white relative overflow-hidden"
+      >
+        {/* Dynamic ambient aura synced to active song artwork */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-20 -right-16 w-60 h-60 rounded-full blur-[65px] opacity-40 transition-all duration-1000"
+          style={{
+            background: useSyncPalette
+              ? `radial-gradient(circle, rgba(${albumPalette.rgb1},0.9) 0%, rgba(${albumPalette.rgb2},0.55) 50%, transparent 74%)`
+              : isPlaying && currentTrack
+              ? 'radial-gradient(circle, #38BDF8 0%, #A855F7 48%, transparent 72%)'
+              : 'radial-gradient(circle, #34D399 0%, transparent 70%)',
+          }}
         />
-      )}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-20 -left-16 w-56 h-56 rounded-full blur-[70px] opacity-28 transition-all duration-1000"
+          style={{
+            background: useSyncPalette
+              ? `radial-gradient(circle, rgba(${albumPalette.rgb3},0.85) 0%, transparent 72%)`
+              : 'radial-gradient(circle, #10B981 0%, transparent 72%)',
+          }}
+        />
 
-      {/* 2. Calm Focal Hero + Dominant Net Balance Card */}
-      <div>
-        <div className="rk-hero-band rounded-[26px] px-4 pt-5 pb-12 sm:px-6 sm:pt-6 sm:pb-14 text-white relative">
-          <div className="relative z-[1] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div className="shrink-0 ring-2 ring-white/25 rounded-2xl">
-                <MemberAvatar
-                  name={myName}
-                  photoURL={userProfile?.photoURL || currentUser?.photoURL}
-                  size="md"
-                  isEditable
-                  onEdit={() => {
-                    triggerHaptic('light');
-                    setIsAvatarModalOpen(true);
-                  }}
-                />
-              </div>
-
-              <div className="min-w-0">
-                <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight truncate text-white">
-                  Hi, {myName.split(' ')[0]}
-                </h1>
-                <div className="flex items-center gap-2 text-xs sm:text-[13px] text-white/85 mt-0.5 flex-wrap">
-                  <span className="font-semibold text-white">{room?.name || 'Shared Living'}</span>
-                  <span aria-hidden="true">·</span>
-                  <button
-                    type="button"
-                    onClick={handleCopyRoomId}
-                    className="inline-flex items-center gap-1 hover:text-white transition-colors cursor-pointer font-mono"
-                    title="Copy Room ID"
-                  >
-                    <span>{roomId}</span>
-                    <AnimatePresence mode="wait" initial={false}>
-                      {copiedRoomId ? (
-                        <motion.span
-                          key="copied-check"
-                          initial={{ scale: 0.5, opacity: 0 }}
-                          animate={{ scale: 1, opacity: 1 }}
-                          exit={{ scale: 0.5, opacity: 0 }}
-                          transition={{ duration: 0.16 }}
-                          className="inline-flex"
-                        >
-                          <Check className="w-3.5 h-3.5 text-emerald-300" />
-                        </motion.span>
-                      ) : (
-                        <motion.span
-                          key="copy-icon"
-                          initial={{ scale: 0.8, opacity: 0 }}
-                          animate={{ scale: 1, opacity: 0.85 }}
-                          exit={{ scale: 0.8, opacity: 0 }}
-                          transition={{ duration: 0.14 }}
-                          className="inline-flex"
-                        >
-                          <Copy className="w-3.5 h-3.5" />
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
-                  </button>
-                  <span aria-hidden="true">·</span>
-                  <span>{members.length} Members</span>
-                </div>
-              </div>
+        {/* Row A: Identity + Quick Header Actions */}
+        <div className="relative z-[1] px-3.5 pt-3.5 sm:px-5 sm:pt-4 flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="shrink-0 ring-2 ring-white/25 rounded-xl shadow-sm">
+              <MemberAvatar
+                name={myName}
+                photoURL={userProfile?.photoURL || currentUser?.photoURL}
+                size="sm"
+                isEditable
+                onEdit={() => {
+                  triggerHaptic('light');
+                  setIsAvatarModalOpen(true);
+                }}
+              />
             </div>
 
-            {/* Clean, uncrowded header actions */}
-            <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h1 className="text-base sm:text-lg font-extrabold tracking-tight truncate text-white leading-tight">
+                  {greetingText}, {myName.split(' ')[0]}
+                </h1>
+              </div>
+              <div className="flex items-center gap-1.5 text-[11px] text-white/75 mt-0.5 truncate">
+                <span className="font-semibold text-white/95 truncate">{room?.name || 'Shared Living'}</span>
+                <span>·</span>
+                <button
+                  type="button"
+                  onClick={handleCopyRoomId}
+                  className="inline-flex items-center gap-1 hover:text-white cursor-pointer font-mono shrink-0"
+                  title="Copy Room ID"
+                >
+                  <span>{roomId}</span>
+                  {copiedRoomId ? (
+                    <Check className="w-3 h-3 text-emerald-300" />
+                  ) : (
+                    <Copy className="w-3 h-3 opacity-80" />
+                  )}
+                </button>
+                <span className="hidden sm:inline">·</span>
+                <span className="hidden sm:inline tabular-nums">{members.length} members</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {/* NEW: Privacy Hide/Show Amounts Toggle */}
+            <button
+              type="button"
+              onClick={togglePrivacyMode}
+              title={hideAmounts ? 'Show amounts' : 'Hide amounts (privacy mode)'}
+              aria-label={hideAmounts ? 'Show amounts' : 'Hide amounts'}
+              className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
+                hideAmounts ? 'bg-amber-400/25 text-amber-200' : 'bg-white/12 hover:bg-white/22 text-white'
+              }`}
+            >
+              {hideAmounts ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('medium');
+                setIsQRModalOpen(true);
+              }}
+              aria-label="Room QR"
+              title="Room QR"
+              className="h-8 px-2.5 rounded-xl text-[11px] font-semibold bg-white/12 hover:bg-white/22 text-white inline-flex items-center gap-1 cursor-pointer transition-colors"
+            >
+              <QrCode className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">QR</span>
+            </button>
+
+            {isAdmin && remainingSeats > 0 && room?.status !== 'closed' && (
               <button
                 type="button"
                 onClick={() => {
                   triggerHaptic('medium');
-                  setIsQRModalOpen(true);
+                  setIsAddMemberModalOpen(true);
                 }}
-                className="flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/14 hover:bg-white/22 border border-white/15 text-white transition-colors cursor-pointer whitespace-nowrap"
+                aria-label="Invite roommate"
+                className="h-8 px-2.5 rounded-xl text-[11px] font-semibold bg-white/12 hover:bg-white/22 text-white inline-flex items-center gap-1 cursor-pointer transition-colors"
               >
-                <QrCode className="w-4 h-4" />
-                <span>Room QR</span>
+                <UserPlus className="w-3.5 h-3.5 text-amber-300" />
+                <span className="hidden sm:inline">+{remainingSeats}</span>
+              </button>
+            )}
+
+            <div ref={exportMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setIsExportMenuOpen((v) => !v)}
+                className="h-8 px-2.5 rounded-xl text-[11px] font-semibold bg-white/12 hover:bg-white/22 text-white inline-flex items-center gap-1 cursor-pointer transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{isExportingPDF ? '...' : 'Export'}</span>
+                <ChevronDown className={`w-3 h-3 opacity-80 transition-transform ${isExportMenuOpen ? 'rotate-180' : ''}`} />
               </button>
 
-              {isAdmin && remainingSeats > 0 && room?.status !== 'closed' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic('medium');
-                    setIsAddMemberModalOpen(true);
-                  }}
-                  className="flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/14 hover:bg-white/22 border border-white/15 text-white transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <UserPlus className="w-4 h-4 text-amber-300" />
-                  <span>Invite ({remainingSeats})</span>
-                </button>
-              )}
-
-              {/* Export Dropdown */}
-              <div ref={exportMenuRef} className="relative">
-                <button
-                  type="button"
-                  onClick={() => setIsExportMenuOpen((v) => !v)}
-                  className="flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/14 hover:bg-white/22 border border-white/15 text-white transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>{isExportingPDF ? 'Exporting...' : 'Export'}</span>
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 opacity-80 transition-transform duration-150 ${
-                      isExportMenuOpen ? 'rotate-180' : ''
+              <AnimatePresence>
+                {isExportMenuOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -5, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -5, scale: 0.96 }}
+                    transition={{ duration: 0.14 }}
+                    className={`absolute right-0 mt-1.5 w-44 rounded-2xl border shadow-xl p-1 z-50 origin-top-right ${
+                      isDark ? 'bg-[#121B17] border-white/15 text-white' : 'bg-white border-slate-200 text-slate-900'
                     }`}
-                  />
-                </button>
-
-                <AnimatePresence>
-                  {isExportMenuOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -6, scale: 0.96 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -6, scale: 0.96 }}
-                      transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                      className={`absolute right-0 mt-2 w-48 rounded-2xl border shadow-xl p-1.5 z-50 origin-top-right ${
-                        isDark ? 'bg-[#121B17] border-white/15 text-white' : 'bg-white border-slate-200 text-slate-900'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={handleExportPDF}
-                        disabled={isExportingPDF}
-                        className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-left cursor-pointer transition-colors ${
-                          isDark ? 'hover:bg-white/[0.08]' : 'hover:bg-slate-100'
-                        }`}
-                      >
-                        <FileDown className="w-4 h-4 text-emerald-500 shrink-0" />
-                        <span>PDF Statement</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleExportExcel}
-                        className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-left cursor-pointer transition-colors ${
-                          isDark ? 'hover:bg-white/[0.08]' : 'hover:bg-slate-100'
-                        }`}
-                      >
-                        <FileSpreadsheet className="w-4 h-4 text-sky-500 shrink-0" />
-                        <span>Excel Backup (.xls)</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleShareHisabCard}
-                        disabled={isSharingHisabCard}
-                        className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-left cursor-pointer transition-colors ${
-                          isDark ? 'hover:bg-white/[0.08]' : 'hover:bg-slate-100'
-                        }`}
-                      >
-                        <ImageDown className="w-4 h-4 text-amber-500 shrink-0" />
-                        <span>{isSharingHisabCard ? 'Creating Card...' : 'Hisab Share Card'}</span>
-                      </button>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
+                  >
+                    <button type="button" onClick={handleExportPDF} disabled={isExportingPDF} className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold hover:bg-slate-500/10 cursor-pointer">
+                      <FileDown className="w-3.5 h-3.5 text-emerald-500" /> PDF Statement
+                    </button>
+                    <button type="button" onClick={handleExportExcel} className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold hover:bg-slate-500/10 cursor-pointer">
+                      <FileSpreadsheet className="w-3.5 h-3.5 text-sky-500" /> Excel Backup
+                    </button>
+                    <button type="button" onClick={handleShareHisabCard} disabled={isSharingHisabCard} className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold hover:bg-slate-500/10 cursor-pointer">
+                      <ImageDown className="w-3.5 h-3.5 text-amber-500" /> {isSharingHisabCard ? 'Creating...' : 'Hisab Card'}
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </div>
         </div>
 
-        {/* Dominant Focal Balance Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-          className="relative z-10 -mt-7 mx-1.5 sm:mx-4 rk-card p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5"
-        >
-          <div className="flex items-center gap-4 min-w-0 flex-1">
-            {/* Circular Settlement Progress Ring */}
-            <div className="relative w-16 h-16 shrink-0 flex items-center justify-center">
-              <svg className="w-16 h-16 -rotate-90" viewBox="0 0 64 64" aria-hidden="true">
-                <circle
-                  cx="32"
-                  cy="32"
-                  r="26"
-                  fill="none"
-                  stroke={isDark ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.08)'}
-                  strokeWidth="5"
-                />
+        {/* Row B: Net Balance + Settlement Ring + Primary CTAs */}
+        <div className="relative z-[1] px-3.5 py-3 sm:px-5 sm:py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="relative w-12 h-12 sm:w-14 sm:h-14 shrink-0 flex items-center justify-center">
+              <svg className="w-full h-full -rotate-90" viewBox="0 0 64 64" aria-hidden="true">
+                <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,0.16)" strokeWidth="5.5" />
                 <motion.circle
                   cx="32"
                   cy="32"
                   r="26"
                   fill="none"
-                  stroke={myNetBalancePaise < 0 ? '#F43F5E' : '#10B981'}
-                  strokeWidth="5"
+                  stroke={balanceNegative ? '#FB7185' : '#4ADE80'}
+                  strokeWidth="5.5"
                   strokeLinecap="round"
                   strokeDasharray={163.36}
                   initial={{ strokeDashoffset: 163.36 }}
                   animate={{ strokeDashoffset: 163.36 * (1 - roomInsights.settlementRatio / 100) }}
-                  transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
+                  transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
                 />
               </svg>
-              <span className={`absolute text-xs font-extrabold font-mono tabular-nums ${isDark ? 'text-white' : 'text-slate-900'}`}>
+              <span className="absolute text-[10px] sm:text-[11px] font-extrabold font-mono tabular-nums text-white">
                 {roomInsights.settlementRatio}%
               </span>
             </div>
 
-            <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-semibold text-slate-500 dark:text-[#8FB3A2]">
-                  Your Net Room Balance
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-[11px] text-white/75 flex-wrap">
+                <span>Net Balance</span>
+                <span>·</span>
+                <span className={`font-bold ${balancePositive ? 'text-emerald-300' : balanceNegative ? 'text-rose-300' : 'text-white/90'}`}>
+                  {balancePositive ? 'Owed to you' : balanceNegative ? 'You owe' : 'All settled'}
                 </span>
-                <span className="text-slate-400">·</span>
-                <span
-                  className={`text-xs font-bold ${
-                    myNetBalancePaise > 0
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : myNetBalancePaise < 0
-                      ? 'text-rose-600 dark:text-rose-400'
-                      : 'text-slate-500 dark:text-slate-400'
-                  }`}
-                >
-                  {myNetBalancePaise > 0 ? 'Owed to you' : myNetBalancePaise < 0 ? 'You owe' : 'All settled'}
+                <span className="hidden md:inline">·</span>
+                <span className={`hidden md:inline font-semibold ${isOverPace ? 'text-amber-300' : 'text-emerald-200'}`}>
+                  {hideAmounts ? 'Pace hidden' : `${formatINR(dailyPacePaise)}/day · ${daysMeta.left}d left`}
                 </span>
               </div>
-
-              <p
-                className={`text-2xl sm:text-3xl font-extrabold font-mono tabular-nums leading-tight ${
-                  myNetBalancePaise > 0
-                    ? 'text-emerald-600 dark:text-[#4EE29A]'
-                    : myNetBalancePaise < 0
-                    ? 'text-rose-600 dark:text-rose-400'
-                    : isDark
-                    ? 'text-white'
-                    : 'text-slate-900'
-                }`}
-              >
-                <AnimatedRupee paise={myNetBalancePaise} showSign />
-              </p>
-
-              <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                {financialSummary.debtRelations.length === 0
-                  ? 'No pending settlements in room'
-                  : `${financialSummary.debtRelations.length} pending roommate ${
-                      financialSummary.debtRelations.length === 1 ? 'settlement' : 'settlements'
-                    }`}
+              <p className={`rk-balance-heading text-[26px] sm:text-[32px] font-extrabold font-mono tabular-nums tracking-tight leading-tight mt-0.5 ${balancePositive ? 'text-emerald-200' : balanceNegative ? 'text-rose-200' : 'text-white'}`}>
+                {hideAmounts ? '₹••••' : <AnimatedRupee paise={myBalanceStats.netPaise} showSign />}
               </p>
             </div>
           </div>
 
-          {/* 2 Generous, Unmistakable Primary Buttons */}
           {room?.status !== 'closed' && (
-            <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
-              <motion.button
+            <div className="flex items-center gap-2 shrink-0">
+              <button
                 type="button"
-                whileHover={{ y: -1 }}
-                whileTap={{ scale: 0.96 }}
                 onClick={() => {
                   triggerHaptic('medium');
                   setPrefilledDebt(null);
                   setIsSettlementModalOpen(true);
                 }}
-                className={`min-h-[44px] px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors cursor-pointer ${
-                  isDark
-                    ? 'border-white/15 bg-white/[0.06] hover:bg-white/[0.12] text-white'
-                    : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-900'
-                }`}
+                className="flex-1 sm:flex-initial h-9 px-3.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer bg-white/15 hover:bg-white/25 text-white transition-colors active:scale-95"
               >
-                <ArrowLeftRight className="w-4 h-4" />
-                <span>Settle Up</span>
-              </motion.button>
-
-              <motion.button
+                <ArrowLeftRight className="w-3.5 h-3.5" />
+                <span>Settle</span>
+              </button>
+              <button
                 type="button"
-                whileHover={{ y: -1 }}
-                whileTap={{ scale: 0.96 }}
                 onClick={() => {
                   triggerHaptic('medium');
                   setIsExpenseModalOpen(true);
                 }}
-                style={{ background: 'var(--rk-gradient)' }}
-                className="min-h-[44px] px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white shadow-sm hover:opacity-95 transition-opacity inline-flex items-center gap-2 cursor-pointer"
+                className="flex-1 sm:flex-initial h-9 px-4 rounded-xl text-xs font-bold bg-white text-[#0B3526] hover:bg-emerald-50 shadow-sm inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors active:scale-95"
               >
-                <Plus className="w-4 h-4 stroke-[2.5]" />
+                <Plus className="w-3.5 h-3.5 stroke-[2.8]" />
                 <span>Add Expense</span>
-              </motion.button>
+              </button>
             </div>
           )}
-        </motion.div>
-      </div>
+        </div>
 
-      {/* 3. Easy Quick Actions Grid (Readable 2x4 on mobile, 4x2 on desktop) */}
-      {dashboardPrefs.showQuickShortcuts && (
-        <section aria-label="Quick Services" className="space-y-2.5">
-          <div className="flex items-center justify-between px-1">
-            <h2 className={`text-sm font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-              Quick Shortcuts
-            </h2>
-            <span className="text-xs text-slate-500 dark:text-slate-400">Tap to open</span>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-            {quickServices.map((item, idx) => {
-              const Icon = item.icon;
-              return (
-                <motion.button
-                  key={item.id}
-                  type="button"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.22, delay: idx * 0.03, ease: [0.16, 1, 0.3, 1] }}
-                  whileHover={{ y: -2 }}
-                  whileTap={{ scale: 0.96 }}
-                  onClick={() => handleNavigate(item.id)}
-                  className="rk-card rk-card-interactive p-3.5 flex items-center gap-3 text-left cursor-pointer relative min-h-[72px] group"
-                >
-                  <div
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105 ${item.tone}`}
-                  >
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <span className={`text-[13px] font-bold block truncate ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                      {item.label}
-                    </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 block truncate">
-                      {item.subtitle}
-                    </span>
-                  </div>
-                  {item.badge ? (
-                    <motion.span
-                      initial={{ scale: 0.6 }}
-                      animate={{ scale: 1 }}
-                      transition={{ type: 'spring', stiffness: 420, damping: 20 }}
-                      className="min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-xs font-bold flex items-center justify-center tabular-nums shrink-0"
-                    >
-                      {item.badge > 99 ? '99+' : item.badge}
-                    </motion.span>
-                  ) : null}
-                </motion.button>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* 4. 4 Distinct Financial Summary Cards */}
-      <SummaryCards onNavigateToTab={handleNavigate} />
-
-      {/* 5. Unified Today Pulse + Monthly Budget Bar */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        {/* Today Pulse: Shift · Mess · Chat */}
-        <div className="lg:col-span-7 rk-card overflow-hidden grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/75 dark:divide-white/[0.08]">
-          <button
-            type="button"
-            onClick={() => handleNavigate('job')}
-            className="p-4 text-left transition-colors hover:bg-emerald-500/[0.05] cursor-pointer flex items-center gap-3 min-w-0"
-          >
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-              <Clock className="w-4.5 h-4.5" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">
-                Today&apos;s Shift
-              </span>
-              <span
-                className={`text-sm font-bold font-mono tabular-nums block truncate ${
-                  todayAttendance?.status === 'P'
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : todayAttendance?.status === 'A'
-                    ? 'text-rose-600 dark:text-rose-400'
-                    : isDark
-                    ? 'text-white'
-                    : 'text-slate-900'
-                }`}
-              >
+        {/* Row C: Integrated 4-Slot Today Pulse + Live Music Controls */}
+        <div className="relative z-[1] border-t border-white/12 bg-black/16 grid grid-cols-3 sm:grid-cols-4 divide-x divide-white/12">
+          <button type="button" onClick={() => handleNavigate('job')} className="px-2.5 py-2 sm:px-4 text-left hover:bg-white/[0.06] cursor-pointer flex items-center gap-2 min-w-0">
+            <Clock className="w-3.5 h-3.5 text-emerald-300 shrink-0 hidden sm:block" />
+            <div className="min-w-0">
+              <span className="text-[10px] text-white/60 block leading-none">Shift</span>
+              <span className="text-[11px] sm:text-xs font-bold font-mono text-white block truncate mt-0.5">
                 {todayAttendance
                   ? todayAttendance.status === 'P'
-                    ? `${todayAttendance.workingHours}h · ${formatINR(todayAttendance.totalSalaryPaise)}`
-                    : todayAttendance.status === 'A'
-                    ? 'Absent'
-                    : todayAttendance.status === 'WO'
-                    ? 'Weekly Off'
-                    : 'Leave'
-                  : 'Not logged'}
+                    ? `${todayAttendance.workingHours}h`
+                    : todayAttendance.status
+                  : 'Log'}
               </span>
             </div>
           </button>
 
-          <button
-            type="button"
-            onClick={() => handleNavigate('mess')}
-            className="p-4 text-left transition-colors hover:bg-amber-500/[0.05] cursor-pointer flex items-center gap-3 min-w-0"
-          >
-            <div className="w-9 h-9 rounded-xl bg-amber-500/12 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-              <Utensils className="w-4.5 h-4.5" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">
-                Today&apos;s Mess
-              </span>
-              <span
-                className={`text-sm font-bold block truncate ${
-                  todayMess?.status === 'P'
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : todayMess?.status === 'A'
-                    ? 'text-rose-600 dark:text-rose-400'
-                    : todayMess?.status === 'FAST'
-                    ? 'text-amber-600 dark:text-amber-400'
-                    : isDark
-                    ? 'text-white'
-                    : 'text-slate-900'
-                }`}
-              >
-                {todayMess
-                  ? todayMess.status === 'P'
-                    ? 'Khana Khaya'
-                    : todayMess.status === 'A'
-                    ? 'Khana Band'
-                    : 'Vrat / Fast'
-                  : 'Tap to mark'}
+          <button type="button" onClick={() => handleNavigate('mess')} className="px-2.5 py-2 sm:px-4 text-left hover:bg-white/[0.06] cursor-pointer flex items-center gap-2 min-w-0">
+            <Utensils className="w-3.5 h-3.5 text-amber-300 shrink-0 hidden sm:block" />
+            <div className="min-w-0">
+              <span className="text-[10px] text-white/60 block leading-none">Mess</span>
+              <span className="text-[11px] sm:text-xs font-bold text-white block truncate mt-0.5">
+                {todayMess ? (todayMess.status === 'P' ? 'Khaya' : todayMess.status === 'A' ? 'Band' : 'Vrat') : 'Mark'}
               </span>
             </div>
           </button>
 
-          <button
-            type="button"
-            onClick={() => handleNavigate('messenger')}
-            className="p-4 text-left transition-colors hover:bg-sky-500/[0.05] cursor-pointer flex items-center gap-3 min-w-0"
-          >
-            <div className="w-9 h-9 rounded-xl bg-sky-500/12 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
-              <MessageCircle className="w-4.5 h-4.5" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">
-                Room Chat
-              </span>
-              <span
-                className={`text-sm font-bold block truncate ${
-                  chatSummary.unreadCount > 0
-                    ? 'text-sky-600 dark:text-sky-400'
-                    : isDark
-                    ? 'text-white'
-                    : 'text-slate-900'
-                }`}
-              >
-                {chatSummary.unreadCount > 0
-                  ? `${chatSummary.unreadCount} unread`
-                  : chatSummary.latest
-                  ? `${chatSummary.latest.senderName.split(' ')[0]}: ${
-                      chatSummary.latest.text ||
-                      (chatSummary.latest.mediaType === 'voice' ? 'Voice note' : chatSummary.latest.mediaType)
-                    }`
-                  : 'Say hi'}
+          <button type="button" onClick={() => handleNavigate('messenger')} className="px-2.5 py-2 sm:px-4 text-left hover:bg-white/[0.06] cursor-pointer flex items-center gap-2 min-w-0">
+            <MessageCircle className="w-3.5 h-3.5 text-sky-300 shrink-0 hidden sm:block" />
+            <div className="min-w-0">
+              <span className="text-[10px] text-white/60 block leading-none">Chat</span>
+              <span className="text-[11px] sm:text-xs font-bold text-white block truncate mt-0.5">
+                {chatSummary.unreadCount > 0 ? `${chatSummary.unreadCount} new` : chatSummary.latest ? chatSummary.latest.senderName.split(' ')[0] : 'Open'}
               </span>
             </div>
           </button>
-        </div>
 
-        {/* Monthly Budget Limit */}
-        <div className="lg:col-span-5 rk-card p-4 flex flex-col justify-center space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                <Gauge className="w-4 h-4" />
-              </div>
-              <div className="min-w-0">
-                <span className={`text-xs font-bold block ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                  Monthly Room Budget
-                </span>
-                <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums truncate">
-                  {formatINR(currentMonthSpendPaise)} / ₹{budgetSettings.monthlyBudgetINR.toLocaleString('en-IN')} ({budgetPct}%)
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setIsEditingBudget((v) => !v)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors ${
-                isDark
-                  ? 'bg-white/[0.06] hover:bg-white/[0.12] text-slate-200'
-                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-              }`}
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>{isEditingBudget ? 'Done' : 'Edit'}</span>
+          {/* NEW: Live Music Mini-Controller inside hero pulse bar */}
+          <div className="hidden sm:flex items-center justify-between gap-2 px-3 py-2 min-w-0">
+            <button type="button" onClick={() => handleNavigate('music')} className="flex items-center gap-2 min-w-0 text-left cursor-pointer flex-1">
+              {isPlaying && currentTrack ? (
+                <MusicEqualizerBars active paletteColors={syncColors} className="h-3.5 gap-[1.5px]" barClassName="w-[2px]" />
+              ) : (
+                <Music2 className="w-3.5 h-3.5 text-pink-300 shrink-0" />
+              )}
+              <span className="text-[11px] font-bold text-white truncate">
+                {currentTrack ? currentTrack.title : 'Play music'}
+              </span>
             </button>
-          </div>
-
-          <div className="h-2 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
-            <motion.div
-              className={`h-full rounded-full origin-left ${
-                currentMonthSpendPaise > budgetCapPaise ? 'bg-rose-500' : 'bg-emerald-500'
-              }`}
-              initial={{ scaleX: 0 }}
-              animate={{ scaleX: budgetPct / 100 }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            />
-          </div>
-
-          <AnimatePresence>
-            {isEditingBudget && (
-              <motion.div
-                initial={{ opacity: 0, y: -6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                className="pt-2 border-t border-slate-200/70 dark:border-white/[0.07] flex items-center gap-2"
-              >
-                <label htmlFor="dashboard-budget-cap" className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  Limit (₹):
-                </label>
-                <input
-                  id="dashboard-budget-cap"
-                  type="number"
-                  min={500}
-                  step={500}
-                  value={budgetInputINR}
-                  onChange={(e) => setBudgetInputINR(e.target.value)}
-                  className={`w-28 px-2.5 py-1.5 rounded-lg border text-xs font-mono font-bold focus:outline-none ${
-                    isDark ? 'bg-black/30 border-white/15 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
-                  }`}
-                />
+            {currentTrack && (
+              <div className="flex items-center gap-0.5 shrink-0">
                 <button
                   type="button"
-                  onClick={handleSaveBudget}
-                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer"
+                  onClick={() => { triggerHaptic('light'); togglePlayPause(); }}
+                  aria-label={isPlaying ? 'Pause' : 'Play'}
+                  className="w-6 h-6 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer"
                 >
-                  Save
+                  {isPlaying ? <Pause className="w-3 h-3 fill-current" /> : <Play className="w-3 h-3 fill-current translate-x-[0.5px]" />}
                 </button>
-              </motion.div>
+                <button
+                  type="button"
+                  onClick={() => { triggerHaptic('light'); playNext(); }}
+                  aria-label="Next song"
+                  className="w-6 h-6 rounded-full hover:bg-white/20 flex items-center justify-center cursor-pointer"
+                >
+                  <SkipForward className="w-3 h-3" />
+                </button>
+              </div>
             )}
-          </AnimatePresence>
+          </div>
         </div>
+      </motion.section>
+
+      {/* 2. QUIET FLAGSHIP 4-KPI STRIP (Single-elevation, tabular alignment, zero rainbow bars) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+        {[
+          {
+            label: 'Total Room Spend',
+            value: maskMoney(financialSummary.totalExpensePaise),
+            sub: `${expenses.length} bills`,
+            icon: Wallet,
+            iconTone: isDark ? 'bg-emerald-500/12 text-emerald-300' : 'bg-emerald-500/10 text-emerald-700',
+            tab: 'khata',
+          },
+          {
+            label: 'You Paid',
+            value: maskMoney(myBalanceStats.paidPaise),
+            sub: `Share ${maskMoney(myBalanceStats.sharePaise)}`,
+            icon: ArrowUpRight,
+            iconTone: isDark ? 'bg-sky-500/12 text-sky-300' : 'bg-sky-500/10 text-sky-700',
+            tab: 'khata',
+          },
+          {
+            label: 'Pending Settle',
+            value: maskMoney(financialSummary.totalPendingPaise),
+            sub: `${financialSummary.debtRelations.length} pending`,
+            icon: ArrowDownLeft,
+            iconTone: isDark ? 'bg-amber-500/12 text-amber-300' : 'bg-amber-500/10 text-amber-700',
+            tab: 'settlements',
+          },
+          {
+            label: 'Month Budget',
+            value: `${budgetPct}%`,
+            sub: hideAmounts ? 'Hidden' : `${formatINR(currentMonthSpendPaise)} / ₹${Math.round(budgetSettings.monthlyBudgetINR / 1000)}k`,
+            icon: Gauge,
+            iconTone:
+              budgetPct >= 85
+                ? isDark
+                  ? 'bg-rose-500/14 text-rose-300'
+                  : 'bg-rose-500/10 text-rose-700'
+                : isDark
+                ? 'bg-violet-500/14 text-violet-300'
+                : 'bg-violet-500/10 text-violet-700',
+            tab: 'khata',
+          },
+        ].map((kpi) => {
+          const Icon = kpi.icon;
+          return (
+            <button
+              key={kpi.label}
+              type="button"
+              onClick={() => handleNavigate(kpi.tab)}
+              className="rk-kpi-card px-3.5 py-3 sm:px-4 sm:py-3.5 text-left cursor-pointer group flex flex-col justify-between min-h-[82px]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                  {kpi.label}
+                </span>
+                <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105 ${kpi.iconTone}`}>
+                  <Icon className="w-3.5 h-3.5" />
+                </span>
+              </div>
+              <div className="mt-1.5">
+                <p className={`text-base sm:text-lg font-extrabold font-mono tabular-nums truncate leading-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                  {kpi.value}
+                </p>
+                <p className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                  {kpi.sub}
+                </p>
+              </div>
+            </button>
+          );
+        })}
       </div>
 
-      {/* 6. Dual-Pane Workspace */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <div className="lg:col-span-7 space-y-4">
-          <ClearHisabBoard
-            onQuickSettle={handleQuickSettle}
-            onPayUPI={(debt) => setUpiModalDebt(debt)}
-            onRemindWhatsApp={(debt) => setWhatsappReminderDebt(debt)}
-            onNavigateToTab={setActiveTab}
-          />
-
-          <MonthlySummaryCard onNavigateToTab={handleNavigate} />
-        </div>
-
-        <div className="lg:col-span-5 space-y-4">
-          {/* Date Range Filter */}
-          <div className="rk-card p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 shrink-0" style={{ color: 'var(--rk-accent)' }} />
-                <span className={`text-xs font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                  Activity Timeframe
-                </span>
-              </div>
-              {dateRange !== 'all' && (
-                <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                  {filteredExpenses.length} bills · {formatINR(roomInsights.totalFilteredPaise)}
-                </span>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              {([
-                { id: 'today', label: 'Today' },
-                { id: 'week', label: '7 Days' },
-                { id: 'month', label: 'Month' },
-                { id: 'all', label: 'All Time' },
-                { id: 'custom', label: 'Custom' },
-              ] as Array<{ id: DateRangeFilter; label: string }>).map((opt) => {
-                const active = dateRange === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic('selection');
-                      setDateRange(opt.id);
-                    }}
-                    className={`relative px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                      active
-                        ? 'shadow-2xs'
-                        : isDark
-                        ? 'bg-white/[0.05] text-slate-300 hover:text-white'
-                        : 'bg-slate-100 text-slate-600 hover:text-slate-900'
+      {/* 3. UNBOXED ROOMMATE BALANCE RADAR (Clean hairline strip, zero pill clutter) */}
+      {financialSummary.memberBalances.length > 0 && (
+        <div
+          className={`flex items-center overflow-x-auto no-scrollbar divide-x border-y py-2 ${
+            isDark
+              ? 'border-white/[0.07] divide-white/[0.07]'
+              : 'border-slate-900/[0.07] divide-slate-900/[0.07]'
+          }`}
+        >
+          {financialSummary.memberBalances.map((mb) => {
+            const isPos = mb.netBalancePaise > 0;
+            const isNeg = mb.netBalancePaise < 0;
+            const mem = members.find((m) => m.uid === mb.uid);
+            return (
+              <button
+                key={mb.uid}
+                type="button"
+                onClick={() => handleNavigate('settlements')}
+                className={`shrink-0 inline-flex items-center gap-2.5 px-3.5 first:pl-1 py-1 text-left cursor-pointer transition-opacity hover:opacity-80 ${
+                  isDark ? 'text-white' : 'text-slate-900'
+                }`}
+              >
+                <MemberAvatar name={mb.name} photoURL={mem?.photoURL} size="xs" />
+                <div className="leading-tight">
+                  <span className="text-[11.5px] font-semibold block">
+                    {mb.uid === myUid ? 'You' : mb.name.split(' ')[0]}
+                  </span>
+                  <span
+                    className={`text-[10.5px] font-mono font-bold tabular-nums ${
+                      isPos
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : isNeg
+                        ? 'text-rose-600 dark:text-rose-400'
+                        : 'text-slate-400'
                     }`}
                   >
-                    {active && (
-                      <motion.span
-                        layoutId="dashboardTimeframePill"
-                        transition={{ type: 'spring', stiffness: 450, damping: 32 }}
-                        style={{ background: 'var(--rk-pill-active-bg)' }}
-                        className="absolute inset-0 rounded-xl"
-                      />
-                    )}
-                    <span
-                      className="relative z-10"
-                      style={active ? { color: 'var(--rk-pill-active-text)' } : undefined}
-                    >
-                      {opt.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+                    {mb.netBalancePaise === 0 ? 'Settled' : maskMoney(mb.netBalancePaise, true)}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
-            <AnimatePresence>
-              {dateRange === 'custom' && (
-                <motion.div
-                  initial={{ opacity: 0, y: -6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                  className="flex items-center gap-2 pt-1 flex-wrap"
-                >
-                  <input
-                    type="date"
-                    aria-label="Start date"
-                    value={customStartDate}
-                    onChange={(e) => setCustomStartDate(e.target.value)}
-                    className={`px-2.5 py-1.5 rounded-lg border text-xs font-mono ${
-                      isDark ? 'bg-white/[0.05] border-white/[0.12] text-white' : 'bg-white border-slate-200 text-slate-900'
+      {/* 4. COCKPIT VIEW SWITCHER (Zero-scroll tabbed main workspace!) */}
+      <div className="flex items-center justify-between gap-2">
+        <div
+          className={`flex items-center p-1 rounded-2xl border gap-0.5 overflow-x-auto no-scrollbar ${
+            isDark ? 'bg-white/[0.04] border-white/10' : 'bg-slate-100/90 border-slate-200/70'
+          }`}
+        >
+          {([
+            { id: 'overview', label: 'Overview', icon: Scale },
+            { id: 'analytics', label: 'Charts', icon: BarChart3 },
+            { id: 'insights', label: 'Insights', icon: Activity },
+            { id: 'shortcuts', label: 'Quick Apps', icon: LayoutGrid },
+          ] as Array<{ id: CockpitTab; label: string; icon: React.ComponentType<{ className?: string }> }>).map((tab) => {
+            const Icon = tab.icon;
+            const active = cockpitTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  triggerHaptic('selection');
+                  setCockpitTab(tab.id);
+                }}
+                className={`relative px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
+                  active
+                    ? isDark
+                      ? 'text-white'
+                      : 'text-slate-900'
+                    : isDark
+                    ? 'text-slate-400 hover:text-white'
+                    : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="cockpitTabPill"
+                    transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                    className={`absolute inset-0 rounded-xl shadow-xs ${
+                      isDark ? 'bg-[#18251F] border border-emerald-400/25' : 'bg-white border border-slate-200/80'
                     }`}
                   />
-                  <span className="text-xs text-slate-400">to</span>
-                  <input
-                    type="date"
-                    aria-label="End date"
-                    value={customEndDate}
-                    onChange={(e) => setCustomEndDate(e.target.value)}
-                    className={`px-2.5 py-1.5 rounded-lg border text-xs font-mono ${
-                      isDark ? 'bg-white/[0.05] border-white/[0.12] text-white' : 'bg-white border-slate-200 text-slate-900'
-                    }`}
-                  />
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+                )}
+                <Icon className="w-3.5 h-3.5 relative z-10" />
+                <span className="relative z-10">{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
 
-          {/* Room Insights (Clean 2x2 hairline grid without nested box clutter) */}
-          {dashboardPrefs.showInsights && (
-            <div className="rk-card p-4 sm:p-5 space-y-3">
-              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200/80 dark:border-white/[0.08]">
-                <div className="flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 shrink-0" style={{ color: 'var(--rk-accent)' }} />
-                  <h4 className={`text-sm font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                    Room Insights
-                  </h4>
-                </div>
-                <span className="text-xs text-slate-500 dark:text-slate-400">{dateRangeLabel}</span>
-              </div>
+        {/* Inline Budget Limit Editor toggle */}
+        <button
+          type="button"
+          onClick={() => setIsEditingBudget((v) => !v)}
+          className={`px-2.5 py-1.5 rounded-xl text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0 border transition-colors ${
+            isDark
+              ? 'bg-white/[0.04] border-white/10 text-slate-300 hover:bg-white/[0.09]'
+              : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          <SlidersHorizontal className="w-3 h-3" />
+          <span className="hidden sm:inline">Budget</span>
+        </button>
+      </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 block">Top Category</span>
-                  <span className={`text-sm font-bold block truncate mt-0.5 ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                    {roomInsights.topCategory
-                      ? `${roomInsights.topCategory.name} (${roomInsights.topCategory.percent}%)`
-                      : 'No spend'}
-                  </span>
-                </div>
-
-                <div>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 block">Top Contributor</span>
-                  <span className={`text-sm font-bold block truncate mt-0.5 ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                    {roomInsights.topContributor
-                      ? `${roomInsights.topContributor.name} (${roomInsights.topContributor.percent}%)`
-                      : '—'}
-                  </span>
-                </div>
-
-                <div>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 block">Daily Average</span>
-                  <span className="text-sm font-mono font-bold tabular-nums block mt-0.5" style={{ color: 'var(--rk-accent)' }}>
-                    {formatINR(roomInsights.dailyBurnPaise)}/day
-                  </span>
-                </div>
-
-                <div>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 block">Settled Ratio</span>
-                  <span className="text-sm font-mono font-bold tabular-nums text-emerald-600 dark:text-emerald-400 block mt-0.5">
-                    {roomInsights.settlementRatio}% cleared
-                  </span>
-                </div>
-              </div>
+      {/* Inline expandable Budget Cap strip */}
+      <AnimatePresence>
+        {isEditingBudget && (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.15 }}
+            className="rk-card px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2"
+          >
+            <div className="flex items-center gap-2 text-xs">
+              <Gauge className="w-4 h-4 text-emerald-500" />
+              <span className="font-bold">Monthly Limit (₹):</span>
+              <input
+                type="number"
+                min={500}
+                step={500}
+                value={budgetInputINR}
+                onChange={(e) => setBudgetInputINR(e.target.value)}
+                className={`w-24 px-2 py-1 rounded-lg border text-xs font-mono font-bold focus:outline-none ${
+                  isDark ? 'bg-black/30 border-white/15 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                }`}
+              />
+              <button
+                type="button"
+                onClick={handleSaveBudget}
+                className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer"
+              >
+                Save
+              </button>
             </div>
-          )}
+            <div className="w-full sm:w-44 h-1.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
+              <div
+                className={`h-full rounded-full ${currentMonthSpendPaise > budgetCapPaise ? 'bg-rose-500' : budgetPct >= 80 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                style={{ width: `${budgetPct}%` }}
+              />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-          {/* Recent Activity Feed */}
-          {dashboardPrefs.showTimeline && (
-            <div className="rk-card p-4 sm:p-5 space-y-3">
-              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200/80 dark:border-white/[0.08]">
-                <h4 className={`text-sm font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+      {/* 5. ACTIVE COCKPIT PANEL (Fits neatly inside viewport with zero endless scroll!) */}
+      <AnimatePresence mode="wait">
+        {cockpitTab === 'overview' && (
+          <motion.div
+            key="tab-overview"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.18 }}
+            className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start"
+          >
+            {/* Left: Clear Hisab Board */}
+            <div className="lg:col-span-7">
+              <ClearHisabBoard
+                onQuickSettle={handleQuickSettle}
+                onPayUPI={(debt) => setUpiModalDebt(debt)}
+                onRemindWhatsApp={(debt) => setWhatsappReminderDebt(debt)}
+                onNavigateToTab={setActiveTab}
+              />
+            </div>
+
+            {/* Right: Compact Recent Activity */}
+            <div className="lg:col-span-5 rk-card p-3.5 sm:p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70 dark:border-white/[0.07]">
+                <h3 className={`text-xs sm:text-sm font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
                   Recent Activity
-                </h4>
-
-                <div className="flex items-center p-1 rounded-xl bg-slate-100 dark:bg-white/[0.05] text-xs font-semibold">
+                </h3>
+                <div className="flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-white/[0.06] text-[11px] font-semibold">
                   {([
                     { id: 'all', label: 'All' },
                     { id: 'i_paid', label: 'Paid' },
                     { id: 'i_shared', label: 'Share' },
-                  ] as const).map((tab) => {
-                    const isActive = activityFilter === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => setActivityFilter(tab.id)}
-                        className={`relative px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
-                          isActive
-                            ? 'text-slate-900 dark:text-white'
-                            : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-                        }`}
-                      >
-                        {isActive && (
-                          <motion.span
-                            layoutId="dashboardActivityPill"
-                            transition={{ type: 'spring', stiffness: 460, damping: 32 }}
-                            className="absolute inset-0 rounded-lg bg-white dark:bg-[#17211C] shadow-2xs"
-                          />
-                        )}
-                        <span className="relative z-10">{tab.label}</span>
-                      </button>
-                    );
-                  })}
+                  ] as const).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setActivityFilter(tab.id)}
+                      className={`px-2 py-0.5 rounded-md cursor-pointer transition-colors ${
+                        activityFilter === tab.id
+                          ? 'bg-white dark:bg-[#18251F] text-slate-900 dark:text-white shadow-2xs'
+                          : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
               {myActivityItems.length === 0 ? (
-                <p className="text-xs text-slate-500 dark:text-slate-400 text-center py-6">
-                  No transactions in {dateRangeLabel}.
-                </p>
+                <div className="py-7 px-3 text-center space-y-2.5">
+                  <div
+                    className={`w-10 h-10 rounded-2xl mx-auto flex items-center justify-center ${
+                      isDark ? 'bg-white/[0.05] text-slate-400' : 'bg-slate-100 text-slate-500'
+                    }`}
+                  >
+                    <Receipt className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className={`text-xs font-bold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                      No transactions yet
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      Add your first bill to start tracking splits.
+                    </p>
+                  </div>
+                  {room?.status !== 'closed' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic('medium');
+                        setIsExpenseModalOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[11.5px] font-bold text-white cursor-pointer transition-transform active:scale-95"
+                      style={{ background: 'var(--rk-gradient)' }}
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add first expense</span>
+                    </button>
+                  )}
+                </div>
               ) : (
-                <div className="divide-y divide-slate-200/70 dark:divide-white/[0.06] max-h-64 overflow-y-auto">
+                <div className="divide-y divide-slate-200/60 dark:divide-white/[0.06] max-h-[248px] overflow-y-auto pr-0.5">
                   {myActivityItems.map((item) => {
                     const isExpense = item.type === 'expense';
                     const isMePayer = item.isPayerMe;
                     const myShare = item.mySharePaise || 0;
-                    const othersShare = isMePayer ? item.amountPaise - myShare : 0;
+                    const amountVal = isExpense
+                      ? isMePayer
+                        ? item.amountPaise - myShare
+                        : -myShare
+                      : isMePayer
+                      ? item.amountPaise
+                      : -item.amountPaise;
 
                     return (
-                      <div
-                        key={`${item.type}_${item.id}`}
-                        className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-2 text-xs"
-                      >
+                      <div key={`${item.type}_${item.id}`} className="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-2">
                         <div className="min-w-0">
-                          <span className={`font-semibold text-[13px] block truncate ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                          <span className={`text-xs font-semibold block truncate ${isDark ? 'text-white' : 'text-slate-900'}`}>
                             {item.title}
                           </span>
-                          <span className="text-xs text-slate-500 dark:text-slate-400 block truncate">
-                            {item.date} · {isExpense ? (isMePayer ? 'You paid' : `Paid by ${item.payerName}`) : 'Settlement'}
+                          <span className="text-[10.5px] text-slate-500 dark:text-slate-400 block truncate">
+                            {item.date} · {isExpense ? (isMePayer ? 'You paid' : item.payerName.split(' ')[0]) : 'Settled'}
                           </span>
                         </div>
-
-                        <div className="text-right shrink-0">
-                          <span
-                            className={`font-mono font-bold text-[13px] tabular-nums block ${
-                              isExpense
-                                ? isMePayer
-                                  ? 'text-emerald-600 dark:text-emerald-400'
-                                  : 'text-rose-600 dark:text-rose-400'
-                                : isMePayer
-                                ? 'text-emerald-600 dark:text-emerald-400'
-                                : 'text-rose-600 dark:text-rose-400'
-                            }`}
-                          >
-                            {isExpense
-                              ? isMePayer
-                                ? `+${formatINR(othersShare)}`
-                                : `-${formatINR(myShare)}`
-                              : isMePayer
-                              ? `+${formatINR(item.amountPaise)}`
-                              : `-${formatINR(item.amountPaise)}`}
-                          </span>
-                          <span className="text-xs text-slate-500 dark:text-slate-400 block">
-                            {isExpense ? (isMePayer ? 'Receivable' : 'Your share') : 'Settled'}
-                          </span>
-                        </div>
+                        <span
+                          className={`text-xs font-mono font-bold tabular-nums shrink-0 ${
+                            amountVal >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+                          }`}
+                        >
+                          {maskMoney(amountVal, true)}
+                        </span>
                       </div>
                     );
                   })}
@@ -1410,120 +1285,216 @@ export const DashboardView: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => handleNavigate('khata')}
-                className="w-full text-center text-xs font-bold hover:underline pt-1 block cursor-pointer"
+                className="w-full text-center text-[11px] font-bold pt-1 cursor-pointer hover:underline"
                 style={{ color: 'var(--rk-accent)' }}
               >
-                View Full Expense Ledger →
+                Open Full Expense Ledger →
               </button>
             </div>
-          )}
+          </motion.div>
+        )}
 
-          <SmartInsightsCard onNavigateToTab={handleNavigate} />
-
-          {dashboardPrefs.showAnalytics && (
-            <SpendingAnalyticsCard
-              onNavigateToTab={setActiveTab}
-              filteredExpenses={filteredExpenses}
-              dateLabel={dateRangeLabel}
-            />
-          )}
-        </div>
-      </div>
-
-      {/* 7. Clean Compact Preferences Strip (links cleanly to Settings without duplicating huge bio/controls) */}
-      <div className="rk-card p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div
-            className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-            style={{ backgroundColor: 'var(--rk-accent-soft)', color: 'var(--rk-accent)' }}
+        {cockpitTab === 'analytics' && (
+          <motion.div
+            key="tab-analytics"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.18 }}
+            className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start"
           >
-            <Palette className="w-4.5 h-4.5" />
-          </div>
-          <div className="min-w-0">
-            <p className={`text-sm font-bold truncate ${isDark ? 'text-white' : 'text-slate-900'}`}>
-              Themes, App Lock &amp; Support
-            </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-              Customize appearance, text size, biometric lock, or check updates anytime
-            </p>
-          </div>
-        </div>
+            <div className="lg:col-span-7">
+              <SpendingAnalyticsCard
+                onNavigateToTab={setActiveTab}
+                filteredExpenses={filteredExpenses}
+                dateLabel={dateRangeLabel}
+              />
+            </div>
+            <div className="lg:col-span-5">
+              <MonthlySummaryCard onNavigateToTab={handleNavigate} />
+            </div>
+          </motion.div>
+        )}
 
-        <div className="flex items-center gap-2 flex-wrap shrink-0">
-          {onOpenBiometricSettings && (
-            <button
-              type="button"
-              onClick={onOpenBiometricSettings}
-              className={`min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                isDark ? 'border-white/12 text-slate-200 hover:bg-white/[0.06]' : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <Fingerprint className="w-3.5 h-3.5 text-emerald-500" />
-              <span>{isBiometricLockActive ? 'Lock On' : 'App Lock'}</span>
-            </button>
-          )}
-
-          {onCheckUpdates && (
-            <button
-              type="button"
-              onClick={onCheckUpdates}
-              className={`min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                isDark ? 'border-white/12 text-slate-200 hover:bg-white/[0.06]' : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <RefreshCw className="w-3.5 h-3.5 text-emerald-500" />
-              <span>{hasUpdateBadge ? 'Update Ready' : 'Updates'}</span>
-            </button>
-          )}
-
-          {onInstallApk && (
-            <button
-              type="button"
-              onClick={onInstallApk}
-              className={`min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                isDark ? 'border-white/12 text-slate-200 hover:bg-white/[0.06]' : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <Download className="w-3.5 h-3.5 text-sky-500" />
-              <span>Install App</span>
-            </button>
-          )}
-
-          {onOpenTour && (
-            <button
-              type="button"
-              onClick={onOpenTour}
-              className={`min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                isDark ? 'border-white/12 text-slate-200 hover:bg-white/[0.06]' : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--rk-accent)' }} />
-              <span>Tour</span>
-            </button>
-          )}
-
-          {onOpenPublicPage && (
-            <button
-              type="button"
-              onClick={() => onOpenPublicPage('support')}
-              className={`min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
-                isDark ? 'border-white/12 text-slate-200 hover:bg-white/[0.06]' : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              Help
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => handleNavigate('settings')}
-            style={{ background: 'var(--rk-gradient)' }}
-            className="min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-bold text-white cursor-pointer hover:opacity-95 transition-opacity"
+        {cockpitTab === 'insights' && (
+          <motion.div
+            key="tab-insights"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.18 }}
+            className="space-y-3"
           >
-            All Settings →
-          </button>
-        </div>
-      </div>
+            {/* Compact Date Filter */}
+            <div className="rk-card px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold">
+                <Calendar className="w-3.5 h-3.5" style={{ color: 'var(--rk-accent)' }} />
+                <span>{dateRangeLabel}</span>
+                <span className="text-slate-400 font-normal">· {filteredExpenses.length} bills</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1">
+                {([
+                  { id: 'today', label: 'Today' },
+                  { id: 'week', label: '7D' },
+                  { id: 'month', label: 'Month' },
+                  { id: 'all', label: 'All' },
+                  { id: 'custom', label: 'Custom' },
+                ] as Array<{ id: DateRangeFilter; label: string }>).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setDateRange(opt.id)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
+                      dateRange === opt.id
+                        ? 'bg-emerald-600 text-white'
+                        : isDark
+                        ? 'bg-white/[0.06] text-slate-300 hover:bg-white/[0.12]'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              {dateRange === 'custom' && (
+                <div className="w-full flex items-center gap-2 pt-1 flex-wrap">
+                  <input type="date" value={customStartDate} onChange={(e) => setCustomStartDate(e.target.value)} className={`px-2 py-1 rounded-lg border text-xs font-mono ${isDark ? 'bg-black/30 border-white/15 text-white' : 'bg-white border-slate-200'}`} />
+                  <span className="text-xs text-slate-400">to</span>
+                  <input type="date" value={customEndDate} onChange={(e) => setCustomEndDate(e.target.value)} className={`px-2 py-1 rounded-lg border text-xs font-mono ${isDark ? 'bg-black/30 border-white/15 text-white' : 'bg-white border-slate-200'}`} />
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+              <div className="lg:col-span-6 rk-card p-4 space-y-3">
+                <div className="flex items-center gap-2 pb-2 border-b border-slate-200/70 dark:border-white/[0.07]">
+                  <TrendingUp className="w-4 h-4" style={{ color: 'var(--rk-accent)' }} />
+                  <h4 className={`text-sm font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>Room Snapshot</h4>
+                </div>
+                <div className="grid grid-cols-2 divide-x divide-y divide-slate-200/70 dark:divide-white/[0.07]">
+                  <div className="pr-3 pb-3">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Top Category</span>
+                    <span className={`text-sm font-bold block truncate mt-0.5 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                      {roomInsights.topCategory ? `${roomInsights.topCategory.name} (${roomInsights.topCategory.percent}%)` : '—'}
+                    </span>
+                  </div>
+                  <div className="pl-3 pb-3">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Top Contributor</span>
+                    <span className={`text-sm font-bold block truncate mt-0.5 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                      {roomInsights.topContributor ? `${roomInsights.topContributor.name} (${roomInsights.topContributor.percent}%)` : '—'}
+                    </span>
+                  </div>
+                  <div className="pr-3 pt-3">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Daily Average</span>
+                    <span className="text-sm font-mono font-bold tabular-nums block mt-0.5" style={{ color: 'var(--rk-accent)' }}>
+                      {hideAmounts ? '₹••••' : `${formatINR(roomInsights.dailyBurnPaise)}/day`}
+                    </span>
+                  </div>
+                  <div className="pl-3 pt-3">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Cleared Ratio</span>
+                    <span className="text-sm font-mono font-bold tabular-nums text-emerald-500 block mt-0.5">
+                      {roomInsights.settlementRatio}% settled
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-6">
+                <SmartInsightsCard onNavigateToTab={handleNavigate} />
+              </div>
+            </div>
+          </motion.div>
+        )}
+
+        {cockpitTab === 'shortcuts' && (
+          <motion.div
+            key="tab-shortcuts"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.18 }}
+            className="space-y-3"
+          >
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {quickServices.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleNavigate(item.id)}
+                    className="rk-card rk-card-interactive p-3 flex items-center gap-2.5 text-left cursor-pointer relative group"
+                  >
+                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${item.tone}`}>
+                      <Icon className="w-4.5 h-4.5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <span className={`text-xs font-bold block truncate ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                        {item.label}
+                      </span>
+                      <span className="text-[10.5px] text-slate-500 dark:text-slate-400 block truncate">
+                        {item.subtitle}
+                      </span>
+                    </div>
+                    {item.badge ? (
+                      <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                        {item.badge > 99 ? '99+' : item.badge}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Compact Utility Strip */}
+            <div className="rk-card px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-bold">
+                <Palette className="w-4 h-4" style={{ color: 'var(--rk-accent)' }} />
+                <span>App Controls</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {onOpenBiometricSettings && (
+                  <button type="button" onClick={onOpenBiometricSettings} className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-white/12 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-slate-500/10">
+                    <Fingerprint className="w-3.5 h-3.5 text-emerald-500" />
+                    <span>{isBiometricLockActive ? 'Lock On' : 'Lock'}</span>
+                  </button>
+                )}
+                {onCheckUpdates && (
+                  <button type="button" onClick={onCheckUpdates} className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-white/12 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-slate-500/10">
+                    <RefreshCw className="w-3.5 h-3.5 text-emerald-500" />
+                    <span>{hasUpdateBadge ? 'Update!' : 'Updates'}</span>
+                  </button>
+                )}
+                {onInstallApk && (
+                  <button type="button" onClick={onInstallApk} className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-white/12 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-slate-500/10">
+                    <Download className="w-3.5 h-3.5 text-sky-500" />
+                    <span>APK</span>
+                  </button>
+                )}
+                {onOpenTour && (
+                  <button type="button" onClick={onOpenTour} className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-white/12 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-slate-500/10">
+                    <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--rk-accent)' }} />
+                    <span>Tour</span>
+                  </button>
+                )}
+                {onOpenPublicPage && (
+                  <button type="button" onClick={() => onOpenPublicPage('support')} className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-white/12 text-[11px] font-semibold cursor-pointer hover:bg-slate-500/10">
+                    Help
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleNavigate('settings')}
+                  style={{ background: 'var(--rk-gradient)' }}
+                  className="px-3 py-1.5 rounded-xl text-[11px] font-bold text-white cursor-pointer"
+                >
+                  Settings →
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Modals */}
       {isExpenseModalOpen && (
@@ -1603,7 +1574,6 @@ export const DashboardView: React.FC<Props> = ({
               triggerHaptic('success');
               onNotifySuccess(`Payment recorded & notified in Room Chat!`);
             } catch (err: any) {
-              console.error('Mark paid & notify error:', err);
               onNotifyError(err?.message || 'Failed to record payment');
             }
           }}

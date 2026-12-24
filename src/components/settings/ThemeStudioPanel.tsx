@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTheme } from '../../context/ThemeContext';
-import { THEME_PALETTES, ThemeModePreference } from '../../lib/themeEngine';
-import { Palette, Sun, Moon, Monitor, Check, Sliders, Type, LayoutDashboard, Bell } from 'lucide-react';
+import { THEME_PALETTES, ACCENT_PRESETS, ThemeModePreference } from '../../lib/themeEngine';
+import { Palette, Sun, Moon, Monitor, Check, Sliders, Type, LayoutDashboard, Bell, Sparkles } from 'lucide-react';
 
 export const ThemeStudioPanel: React.FC = () => {
   const {
@@ -14,6 +14,10 @@ export const ThemeStudioPanel: React.FC = () => {
     setDensity,
     fontScale,
     setFontScale,
+    oledBlack,
+    setOledBlack,
+    accentOverride,
+    setAccentOverride,
     dashboardPrefs,
     setDashboardPrefs,
     notificationPrefs,
@@ -219,6 +223,101 @@ export const ThemeStudioPanel: React.FC = () => {
         </div>
       </div>
 
+      {/* Custom Accent + OLED Pure Black Row */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div
+          className={`md:col-span-2 p-3 rounded-2xl border flex flex-col justify-center gap-2 ${
+            isDark ? 'bg-white/[0.03] border-white/[0.07]' : 'bg-white/60 border-slate-200/80'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-bold uppercase tracking-wider opacity-75 flex items-center gap-1.5">
+              <Sparkles className="w-3 h-3" style={{ color: 'var(--rk-accent)' }} />
+              <span>Custom Accent Color</span>
+            </p>
+            <span className={`text-[10.5px] font-semibold ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+              {accentOverride
+                ? ACCENT_PRESETS.find((a) => a.hex.toLowerCase() === accentOverride.toLowerCase())?.name || 'Custom'
+                : 'Theme Default'}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setAccentOverride(null)}
+              className={`h-8 px-3 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
+                !accentOverride
+                  ? isDark
+                    ? 'bg-white/15 border-white/40 text-white'
+                    : 'bg-slate-900 border-slate-900 text-white'
+                  : isDark
+                  ? 'bg-white/[0.04] border-white/[0.08] text-slate-300 hover:bg-white/[0.08]'
+                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              Default
+            </button>
+            {ACCENT_PRESETS.map((preset) => {
+              const selected = accentOverride?.toLowerCase() === preset.hex.toLowerCase();
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  title={preset.name}
+                  aria-label={`Use ${preset.name} accent color`}
+                  aria-pressed={selected}
+                  onClick={() => setAccentOverride(preset.hex)}
+                  className={`w-8 h-8 rounded-xl border-2 flex items-center justify-center transition-all cursor-pointer active:scale-90 ${
+                    selected
+                      ? isDark
+                        ? 'border-white scale-110 shadow-md'
+                        : 'border-slate-900 scale-110 shadow-md'
+                      : 'border-transparent hover:scale-105'
+                  }`}
+                  style={{ background: preset.gradient }}
+                >
+                  {selected && <Check className="w-3.5 h-3.5 text-white stroke-[3]" />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            if (!isDark) setThemeMode('dark');
+            setOledBlack(!oledBlack);
+          }}
+          className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+            isDark && oledBlack
+              ? 'bg-black border-white/30 text-white shadow-inner'
+              : isDark
+              ? 'bg-white/[0.03] border-white/[0.07] hover:bg-white/[0.06] text-slate-200'
+              : 'bg-white/60 border-slate-200/80 hover:bg-white text-slate-800'
+          }`}
+        >
+          <div>
+            <p className="text-xs font-extrabold">OLED Pure Black</p>
+            <p className={`text-[10.5px] mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              True #000 dark mode for battery &amp; contrast
+            </p>
+          </div>
+          <span
+            className={`inline-flex shrink-0 w-10 h-6 rounded-full p-0.5 transition-colors ${
+              isDark && oledBlack ? '' : isDark ? 'bg-white/15' : 'bg-slate-300'
+            }`}
+            style={isDark && oledBlack ? { background: 'var(--rk-accent)' } : undefined}
+          >
+            <span
+              className={`w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                isDark && oledBlack ? 'translate-x-4' : 'translate-x-0'
+              }`}
+            />
+          </span>
+        </button>
+      </div>
+
       {/* Dashboard Widget & Notification Controls */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
         <div
@@ -244,7 +343,8 @@ export const ThemeStudioPanel: React.FC = () => {
                   type="checkbox"
                   checked={dashboardPrefs[w.key]}
                   onChange={(e) => setDashboardPrefs({ [w.key]: e.target.checked })}
-                  className="rounded accent-emerald-600 w-3.5 h-3.5"
+                  className="rounded w-3.5 h-3.5"
+                  style={{ accentColor: 'var(--rk-accent)' }}
                 />
                 <span className={isDark ? 'text-slate-200' : 'text-slate-700'}>{w.label}</span>
               </label>
@@ -275,7 +375,8 @@ export const ThemeStudioPanel: React.FC = () => {
                   type="checkbox"
                   checked={notificationPrefs[n.key]}
                   onChange={(e) => setNotificationPrefs({ [n.key]: e.target.checked })}
-                  className="rounded accent-emerald-600 w-3.5 h-3.5"
+                  className="rounded w-3.5 h-3.5"
+                  style={{ accentColor: 'var(--rk-accent)' }}
                 />
                 <span className={isDark ? 'text-slate-200' : 'text-slate-700'}>{n.label}</span>
               </label>

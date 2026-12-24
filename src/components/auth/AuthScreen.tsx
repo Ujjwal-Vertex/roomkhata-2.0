@@ -302,7 +302,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               className="text-xs font-extrabold uppercase tracking-[0.16em]"
               style={{ color: 'var(--rk-accent)' }}
             >
-              ROOMKHATA v3.3.0 · SHARED LIVING MADE SIMPLE
+              ROOMKHATA v3.4.0 · SHARED LIVING MADE SIMPLE
             </p>
             <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight max-w-xl">
               Smart Living. Smarter Management.
@@ -542,6 +542,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       required
                       autoComplete="name"
                       autoCapitalize="words"
+                      autoCorrect="on"
+                      spellCheck={true}
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="e.g. Ujjwal Kumar"

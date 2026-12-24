@@ -1,20 +1,20 @@
-import { Expense, Settlement, AttendanceRecord, PersonalDue } from '../types';
+import { Expense, Settlement, AttendanceRecord, PersonalDue, AppFileFolder, SavedAppFile } from '../types';
 import { paiseToRupees } from './currency';
+import { captureExportedFile } from './inAppFileVault';
 
-function downloadBlob(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.setAttribute('href', url);
-  link.setAttribute('download', fileName);
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+function downloadBlob(
+  blob: Blob,
+  fileName: string,
+  folder: AppFileFolder = 'reports',
+  source: SavedAppFile['source'] = 'csv_export',
+  roomName?: string
+) {
+  void captureExportedFile({ blob, fileName, folder, source, roomName });
 }
 
-function downloadCSV(csvContent: string, fileName: string) {
+function downloadCSV(csvContent: string, fileName: string, roomName?: string, folder: AppFileFolder = 'reports') {
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  downloadBlob(blob, fileName);
+  downloadBlob(blob, fileName, folder, 'csv_export', roomName);
 }
 
 export function exportExpensesToCSV(expenses: Expense[], roomName: string) {
@@ -231,7 +231,10 @@ export function exportRoomLedgerToExcel(input: RoomLedgerWorkbookInput) {
   const blob = new Blob([workbookXml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
   downloadBlob(
     blob,
-    `${roomName.replace(/\s+/g, '_')}_Ledger_${new Date().toISOString().slice(0, 10)}.xls`
+    `${roomName.replace(/\s+/g, '_')}_Ledger_${new Date().toISOString().slice(0, 10)}.xls`,
+    'reports',
+    'excel_export',
+    roomName
   );
 }
 

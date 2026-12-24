@@ -10,6 +10,7 @@ import { RoomProvider, useRoom } from './context/RoomContext';
 import { LanguageProvider } from './context/LanguageContext';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { initGlobalHaptics, triggerHaptic } from './lib/haptics';
+import { initSmartKeyboardDefaults } from './lib/smartKeyboard';
 import { BiometryType } from '@capgo/capacitor-native-biometric';
 import {
   BiometricCapability,
@@ -41,7 +42,11 @@ import { WORK_TABS, WorkspaceWorld } from './lib/workspaceMode';
 import { SplashScreen } from './components/common/SplashScreen';
 import { ToastContainer, ToastMessage } from './components/common/Toast';
 import { BackToTopButton } from './components/common/BackToTopButton';
+import { QuickAddFab } from './components/common/QuickAddFab';
+import { FeedbackModal } from './components/common/FeedbackModal';
+import { PullToRefresh } from './components/common/PullToRefresh';
 import { SwipeableViewFrame } from './components/common/SwipeableViewFrame';
+import { groceryService } from './services/groceryService';
 import { applyMotionMode, getMotionMode, subscribeMotionMode } from './lib/motionSettings';
 import { AdminProvider, useAdmin } from './context/AdminContext';
 import { MaintenanceScreen } from './components/admin/MaintenanceScreen';
@@ -58,10 +63,13 @@ import { OfflineStatusBanner } from './components/pwa/OfflineStatusBanner';
 import type { PublicPageId } from './components/common/PublicPagesModal';
 import { MusicProvider } from './context/MusicContext';
 import { FloatingMusicPlayer } from './components/music/FloatingMusicPlayer';
+import { MusicAmbientGlow } from './components/music/MusicAmbientGlow';
 import { SkyLiveCallModal } from './components/messenger/SkyLiveCallModal';
 import { SkyMemoryVaultModal } from './components/messenger/SkyMemoryVaultModal';
 import { skyMemoryService } from './services/skyMemoryService';
 import { personalWalletService } from './services/personalWalletService';
+import { appFilesService } from './services/appFilesService';
+import { registerInAppFileCloudHook } from './lib/inAppFileVault';
 import { prewarmSkyLiveAudio, type SkyCallMode } from './services/skyLiveService';
 import type { AiMemoryItem, PersonalWalletEntry } from './types';
 import { formatINR } from './lib/currency';
@@ -109,6 +117,9 @@ const RoomAutopilotView = React.lazy(() =>
 const PersonalWalletView = React.lazy(() =>
   import('./components/wallet/PersonalWalletView').then((m) => ({ default: m.PersonalWalletView }))
 );
+const MyFilesView = React.lazy(() =>
+  import('./components/files/MyFilesView').then((m) => ({ default: m.MyFilesView }))
+);
 const AboutAndSettingsSection = React.lazy(() =>
   import('./components/settings/AboutAndSettingsSection').then((m) => ({
     default: m.AboutAndSettingsSection,
@@ -129,12 +140,28 @@ const PublicPagesModal = React.lazy(() =>
 );
 
 const ViewFallback: React.FC = () => (
-  <div className="py-12 flex flex-col items-center justify-center gap-3">
-    <div
-      className="w-7 h-7 rounded-full border-2 border-t-transparent animate-spin"
-      style={{ borderColor: 'var(--rk-accent)', borderTopColor: 'transparent' }}
-    />
-    <span className="text-xs font-medium opacity-70">Loading workspace module...</span>
+  <div className="space-y-4 py-2" aria-label="Loading view..." role="status">
+    <div className="ios-glass-card rounded-3xl p-5 animate-shimmer space-y-3">
+      <div className="h-5 w-44 rounded-lg bg-slate-500/20" />
+      <div className="h-3.5 w-64 max-w-full rounded-lg bg-slate-500/12" />
+    </div>
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      {[0, 1, 2].map((i) => (
+        <div
+          key={i}
+          className="ios-glass-card rounded-2xl p-4 animate-shimmer space-y-2.5"
+          style={{ animationDelay: `${i * 120}ms` }}
+        >
+          <div className="h-3 w-20 rounded bg-slate-500/15" />
+          <div className="h-6 w-28 rounded-lg bg-slate-500/20" />
+        </div>
+      ))}
+    </div>
+    <div className="ios-glass-card rounded-2xl p-5 animate-shimmer space-y-3">
+      <div className="h-4 w-52 rounded bg-slate-500/20" />
+      <div className="h-4 w-full rounded bg-slate-500/10" />
+      <div className="h-4 w-4/5 rounded bg-slate-500/10" />
+    </div>
   </div>
 );
 
@@ -144,6 +171,7 @@ function MainApp() {
     roomId,
     room,
     members,
+    personalDues,
     financialSummary,
     loading: roomLoading,
     error: roomError,
@@ -204,6 +232,7 @@ function MainApp() {
   }, []);
 
   const [activeTab, setActiveTabState] = useState<string>('dashboard');
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [activeWorld, setActiveWorld] = useState<WorkspaceWorld>('room');
   const lastRoomTabRef = useRef<string>('dashboard');
   const lastWorkTabRef = useRef<string>('job');
@@ -275,10 +304,70 @@ function MainApp() {
   const {
     notifications,
     unreadCount,
+    unreadChatCount,
     readSet,
     markAsRead,
     markAllAsRead,
   } = useSmartNotifications();
+
+  const [pendingGroceryCount, setPendingGroceryCount] = useState(0);
+
+  useEffect(() => {
+    if (!currentUser?.uid || !roomId || flags.enableGrocery === false) {
+      setPendingGroceryCount(0);
+      return;
+    }
+    let disposed = false;
+    const unsub = groceryService.subscribeGroceries(
+      roomId,
+      (items) => {
+        if (!disposed) {
+          setPendingGroceryCount(items.filter((i) => i.status === 'pending').length);
+        }
+      },
+      () => {
+        if (!disposed) setPendingGroceryCount(0);
+      }
+    );
+    return () => {
+      disposed = true;
+      unsub();
+    };
+  }, [currentUser?.uid, roomId, flags.enableGrocery]);
+
+  // Sync generated export metadata (PDF/CSV/Excel) to the user's private Firestore saved_files vault
+  useEffect(() => {
+    const uid = currentUser?.uid;
+    if (!uid) {
+      registerInAppFileCloudHook(null);
+      return;
+    }
+    registerInAppFileCloudHook((meta) => {
+      const { uid: _localUid, ...rest } = meta;
+      void appFilesService.saveFileMeta(uid, rest).catch(() => {
+        // Metadata remains available in local IndexedDB vault if offline
+      });
+    });
+    return () => {
+      registerInAppFileCloudHook(null);
+    };
+  }, [currentUser?.uid]);
+
+  const tabBadges = React.useMemo<Record<string, number>>(() => {
+    const myUid = currentUser?.uid || '';
+    const myActiveDues = personalDues.filter(
+      (d) => d.status !== 'settled' && (d.lenderUid === myUid || d.borrowerUid === myUid)
+    ).length;
+    const myActiveDebts = financialSummary.debtRelations.filter(
+      (r) => r.fromUid === myUid || r.toUid === myUid
+    ).length;
+    return {
+      messenger: unreadChatCount,
+      grocery: pendingGroceryCount,
+      personal_dues: myActiveDues,
+      settlements: myActiveDebts,
+    };
+  }, [currentUser?.uid, personalDues, financialSummary.debtRelations, unreadChatCount, pendingGroceryCount]);
 
   // Capacitor Face ID / Fingerprint Startup Lock State
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapability | null>(null);
@@ -579,7 +668,11 @@ function MainApp() {
 
   useEffect(() => {
     const cleanupHaptics = initGlobalHaptics();
-    return cleanupHaptics;
+    const cleanupSmartKbd = initSmartKeyboardDefaults();
+    return () => {
+      cleanupHaptics();
+      cleanupSmartKbd();
+    };
   }, []);
 
   useEffect(() => {
@@ -598,6 +691,15 @@ function MainApp() {
   const isMessengerTabRef = useRef(isMessengerTab);
   isMessengerTabRef.current = isMessengerTab;
   const [isMobileKeyboardOpen, setIsMobileKeyboardOpen] = useState(false);
+  const [isChatImmersive, setIsChatImmersive] = useState(false);
+  const [messengerViewportHeight, setMessengerViewportHeight] = useState<number | null>(null);
+  const activeChatImmersive = isMessengerTab && isChatImmersive;
+
+  useEffect(() => {
+    if (!isMessengerTab) {
+      setIsChatImmersive(false);
+    }
+  }, [isMessengerTab]);
 
   useEffect(() => {
     if (isMessengerTab) {
@@ -623,6 +725,11 @@ function MainApp() {
       const isNarrow = width < 768;
       const keyboardVisible = isNarrow && maxHeight > 0 && currentHeight < maxHeight * 0.78;
       setIsMobileKeyboardOpen((prev) => (prev === keyboardVisible ? prev : keyboardVisible));
+      if (isNarrow && vv) {
+        setMessengerViewportHeight(Math.round(currentHeight));
+      } else {
+        setMessengerViewportHeight(null);
+      }
       if (isMessengerTabRef.current && window.scrollY !== 0) {
         window.scrollTo(0, 0);
       }
@@ -659,9 +766,28 @@ function MainApp() {
     }
   }, [activeTab, flags, room?.enableJobRegular, room?.enableMess, showWorkWorld, firstEnabledWorkTab, setActiveTab]);
 
-  const addToast = (type: 'success' | 'error' | 'info', message: string, title?: string) => {
+  const addToast = (
+    type: 'success' | 'error' | 'info',
+    message: string,
+    title?: string,
+    options?: { actionLabel?: string; onAction?: () => void; durationMs?: number }
+  ) => {
     const id = `${Date.now()}_${Math.random()}`;
-    setToasts((prev) => [...prev, { id, type, message, title }]);
+    setToasts((prev) => [...prev, { id, type, message, title, ...options }]);
+  };
+
+  const addUndoToast = (message: string, onUndo: () => void) => {
+    addToast('info', message, undefined, {
+      actionLabel: 'Undo',
+      onAction: onUndo,
+      durationMs: 5500,
+    });
+  };
+
+  const handlePullRefresh = async () => {
+    window.dispatchEvent(new CustomEvent('rk:refresh'));
+    await new Promise((resolve) => window.setTimeout(resolve, 420));
+    addToast('success', 'Workspace synced');
   };
 
   const dismissToast = (id: string) => {
@@ -891,11 +1017,14 @@ function MainApp() {
   return (
     <div
       data-workspace={activeWorld}
-      style={
-        !isWorkWorld
+      style={{
+        ...(!isWorkWorld
           ? { backgroundColor: 'var(--rk-bg)', color: 'var(--rk-fg)' }
-          : undefined
-      }
+          : undefined),
+        ...(isMessengerTab && messengerViewportHeight
+          ? { height: `${messengerViewportHeight}px` }
+          : undefined),
+      }}
       className={`${
         isMessengerTab
           ? 'h-[100dvh] flex flex-col overflow-hidden'
@@ -908,6 +1037,9 @@ function MainApp() {
           : 'selection:bg-emerald-500/25'
       }`}
     >
+
+      {/* Colorful Live Music Ambient Glow & Top Spectrum Bar */}
+      <MusicAmbientGlow />
 
       {/* Master Admin Mode Banner when Maintenance is Active */}
       {isMaintenanceActive && isAdminLoggedIn && (
@@ -924,30 +1056,34 @@ function MainApp() {
         </div>
       )}
 
-      {/* Top Navbar */}
-      <Navbar
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        activeWorld={activeWorld}
-        onSwitchWorld={handleSelectWorld}
-        onOpenSearch={() => setIsSearchOpen(true)}
-        onOpenNotifications={() => setIsNotificationsOpen(true)}
-        unreadNotificationCount={unreadCount}
-        onOpenAllServices={() => setIsAllServicesOpen(true)}
-        onOpenBiometricSettings={() => setIsBiometricSettingsOpen(true)}
-        isBiometricLockActive={
-          biometricCapability ? shouldLockOnStartup(biometricCapability, biometricSettings) : false
-        }
-        onCheckUpdates={handleDockCheckUpdates}
-        onInstallApk={handleDockInstallApk}
-        hasUpdateBadge={hasUpdateBadge}
-      />
+      {/* Top Navbar (hidden during active mobile/fullscreen chat so header & composer stay 100% clear) */}
+      {!activeChatImmersive && (
+        <Navbar
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          activeWorld={activeWorld}
+          onSwitchWorld={handleSelectWorld}
+          onOpenSearch={() => setIsSearchOpen(true)}
+          onOpenNotifications={() => setIsNotificationsOpen(true)}
+          unreadNotificationCount={unreadCount}
+          onOpenAllServices={() => setIsAllServicesOpen(true)}
+          onOpenBiometricSettings={() => setIsBiometricSettingsOpen(true)}
+          isBiometricLockActive={
+            biometricCapability ? shouldLockOnStartup(biometricCapability, biometricSettings) : false
+          }
+          onCheckUpdates={handleDockCheckUpdates}
+          onInstallApk={handleDockInstallApk}
+          hasUpdateBadge={hasUpdateBadge}
+          tabBadges={tabBadges}
+          onOpenFeedback={() => setIsFeedbackOpen(true)}
+        />
+      )}
 
       {/* Offline / Reconnection Sync Status */}
       {!isMessengerTab && <OfflineStatusBanner />}
 
       {/* Global Broadcast Announcement Banner from Super Admin */}
-      {(() => {
+      {!activeChatImmersive && (() => {
         const ann = appConfig.announcement;
         const bannerKey = `${ann.title}|${ann.message}|${ann.tone}`;
         if (!ann.active || (!ann.title && !ann.message) || dismissedBannerKey === bannerKey) {
@@ -1005,7 +1141,9 @@ function MainApp() {
       {/* Main Content Container */}
       <main
         className={
-          isMessengerTab
+          activeChatImmersive
+            ? 'flex-1 min-h-0 w-full p-0 m-0 flex flex-col overflow-hidden relative z-20'
+            : isMessengerTab
             ? `flex-1 min-h-0 max-w-6xl w-full mx-auto px-2 sm:px-5 lg:px-8 pt-2 sm:pt-3 ${
                 isMobileKeyboardOpen
                   ? 'pb-2'
@@ -1014,7 +1152,7 @@ function MainApp() {
             : 'flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 pb-8 md:pb-10 relative z-10'
         }
       >
-        {roomError && (
+        {roomError && !activeChatImmersive && (
           <div className="mb-6 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-500 text-sm flex items-center justify-between">
             <span>{roomError}</span>
             <button
@@ -1027,12 +1165,14 @@ function MainApp() {
         )}
 
         {/* Flipkart-Style Dual-Section Switcher: Room Space vs Work & Mess v2 */}
-        <WorkspaceSwitcher
-          activeWorld={activeWorld}
-          onSelectWorld={handleSelectWorld}
-          showWorkWorld={showWorkWorld}
-          compact={isMessengerTab}
-        />
+        {!activeChatImmersive && (
+          <WorkspaceSwitcher
+            activeWorld={activeWorld}
+            onSelectWorld={handleSelectWorld}
+            showWorkWorld={showWorkWorld}
+            compact={isMessengerTab}
+          />
+        )}
 
         {(() => {
           const swipeTabOrder = isWorkWorld
@@ -1049,6 +1189,7 @@ function MainApp() {
                 ...(flags.enablePersonalDues !== false ? ['personal_dues'] : []),
                 'autopilot',
                 'personal_wallet',
+                'files',
                 'music',
                 ...(flags.enableGrocery !== false ? ['grocery'] : []),
                 ...(flags.enableNotices !== false ? ['notices'] : []),
@@ -1065,6 +1206,7 @@ function MainApp() {
             personal_dues: '1-on-1 Dues',
             autopilot: 'Bills & Duties',
             personal_wallet: 'My Private Wallet',
+            files: 'My Files',
             music: 'Liquid Glass Music',
             grocery: 'Groceries',
             notices: 'Notices',
@@ -1080,6 +1222,7 @@ function MainApp() {
             : false;
 
           return (
+            <PullToRefresh enabled={!isMessengerTab} onRefresh={handlePullRefresh}>
             <SwipeableViewFrame
               activeTab={activeTab}
               tabOrder={swipeTabOrder}
@@ -1110,6 +1253,7 @@ function MainApp() {
                     onNavigateToTab={setActiveTab}
                     onOpenSkyCall={(mode) => openSkyVoiceCall(mode || 'friend')}
                     onOpenMemoryVault={() => setIsMemoryVaultOpen(true)}
+                    onImmersiveChange={setIsChatImmersive}
                     skyMemorySummary={skyMemorySummary}
                     personalWalletSummary={personalWalletSummary}
                   />
@@ -1139,10 +1283,18 @@ function MainApp() {
                   />
                 )}
 
+                {activeTab === 'files' && (
+                  <MyFilesView
+                    onNotifySuccess={(msg) => addToast('success', msg)}
+                    onNotifyError={(msg) => addToast('error', msg)}
+                  />
+                )}
+
                 {activeTab === 'khata' && (
                   <ExpenseView
                     onNotifySuccess={(msg) => addToast('success', msg)}
                     onNotifyError={(msg) => addToast('error', msg)}
+                    onNotifyUndo={addUndoToast}
                     quickActionNonce={
                       quickActionSignal?.tab === 'khata' ? quickActionSignal.nonce : undefined
                     }
@@ -1153,6 +1305,8 @@ function MainApp() {
                   <SettlementView
                     onNotifySuccess={(msg) => addToast('success', msg)}
                     onNotifyError={(msg) => addToast('error', msg)}
+                    onNotifyUndo={addUndoToast}
+                    onOpenFeedback={() => setIsFeedbackOpen(true)}
                     quickActionNonce={
                       quickActionSignal?.tab === 'settlements' ? quickActionSignal.nonce : undefined
                     }
@@ -1163,6 +1317,7 @@ function MainApp() {
                   <PersonalDueView
                     onNotifySuccess={(msg) => addToast('success', msg)}
                     onNotifyError={(msg) => addToast('error', msg)}
+                    onNotifyUndo={addUndoToast}
                     quickActionNonce={
                       quickActionSignal?.tab === 'personal_dues' ? quickActionSignal.nonce : undefined
                     }
@@ -1173,6 +1328,7 @@ function MainApp() {
                   <GroceryView
                     onNotifySuccess={(msg) => addToast('success', msg)}
                     onNotifyError={(msg) => addToast('error', msg)}
+                    onNotifyUndo={addUndoToast}
                     quickActionNonce={
                       quickActionSignal?.tab === 'grocery' ? quickActionSignal.nonce : undefined
                     }
@@ -1183,6 +1339,7 @@ function MainApp() {
                   <NoticeBoardView
                     onNotifySuccess={(msg) => addToast('success', msg)}
                     onNotifyError={(msg: string) => addToast('error', msg)}
+                    onNotifyUndo={addUndoToast}
                     onNavigateToTab={setActiveTab}
                     quickActionNonce={
                       quickActionSignal?.tab === 'notices' ? quickActionSignal.nonce : undefined
@@ -1229,6 +1386,7 @@ function MainApp() {
                     onNavigateToTab={setActiveTab}
                     onOpenBiometricSettings={() => setIsBiometricSettingsOpen(true)}
                     isBiometricLockActive={isBiometricActive}
+                    onLockAppNow={() => setIsAppLocked(true)}
                     onCheckUpdates={handleDockCheckUpdates}
                     onInstallApk={handleDockInstallApk}
                     hasUpdateBadge={hasUpdateBadge}
@@ -1238,10 +1396,12 @@ function MainApp() {
                       setIsPermissionsFirstLaunch(false);
                       setIsPermissionsModalOpen(true);
                     }}
+                    onOpenFeedback={() => setIsFeedbackOpen(true)}
                   />
                 )}
               </Suspense>
             </SwipeableViewFrame>
+            </PullToRefresh>
           );
         })()}
       </main>
@@ -1278,8 +1438,8 @@ function MainApp() {
         </footer>
       )}
 
-      {/* Mobile Dock Navigation */}
-      {!isMobileKeyboardOpen && (
+      {/* Mobile Dock Navigation (hidden when keyboard open or inside an active full-screen chat) */}
+      {!isMobileKeyboardOpen && !activeChatImmersive && (
         <BottomNav
           activeTab={activeTab}
           setActiveTab={setActiveTab}
@@ -1293,6 +1453,7 @@ function MainApp() {
           isAllServicesOpen={isAllServicesOpen}
           onToggleAllServices={() => setIsAllServicesOpen((prev) => !prev)}
           isSearchOpen={isSearchOpen}
+          tabBadges={tabBadges}
         />
       )}
 
@@ -1321,6 +1482,7 @@ function MainApp() {
         activeTab={activeTab}
         onOpenStudio={() => setActiveTab('music')}
         hideOnMessengerKeyboard={isMobileKeyboardOpen}
+        shiftForImmersiveChat={activeChatImmersive}
       />
 
       {/* Sky Voice-to-Voice Live AI Call & Private Memory Vault */}
@@ -1386,8 +1548,41 @@ function MainApp() {
         onOpenNotifications={() => setIsNotificationsOpen(true)}
       />
 
+      <QuickAddFab
+        activeTab={activeTab}
+        activeWorld={activeWorld}
+        hidden={
+          isMessengerTab ||
+          isMobileKeyboardOpen ||
+          isAllServicesOpen ||
+          isSearchOpen ||
+          isNotificationsOpen ||
+          isTourOpen ||
+          isSkyCallOpen ||
+          isMemoryVaultOpen ||
+          Boolean(publicPage)
+        }
+        canCreateExpense={room?.status !== 'closed'}
+        enableGrocery={flags.enableGrocery !== false}
+        enablePersonalDues={flags.enablePersonalDues !== false}
+        enableNotices={flags.enableNotices !== false}
+        enableJob={room?.enableJobRegular !== false && flags.enableJobRegular !== false}
+        enableMess={room?.enableMess !== false && flags.enableMess !== false}
+        onQuickAction={(tab) => {
+          setActiveTab(tab);
+          setQuickActionSignal({ tab, nonce: Date.now() });
+        }}
+      />
+
       {!isMessengerTab && <BackToTopButton />}
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+      <FeedbackModal
+        isOpen={isFeedbackOpen}
+        onClose={() => setIsFeedbackOpen(false)}
+        activeTab={activeTab}
+        onSuccess={(msg) => addToast('success', msg)}
+        onError={(msg) => addToast('error', msg)}
+      />
       <AppUpdateModal
         isOpen={isUpdateModalOpen && !isPermissionsModalOpen}
         onClose={dismissUpdateModal}

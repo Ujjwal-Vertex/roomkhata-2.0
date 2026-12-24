@@ -128,7 +128,7 @@ export const DEFAULT_APP_CONFIG: SystemAppConfig = {
   logoUrl: '',
   logoPreset: 'forest-ledger',
   accentTheme: 'emerald',
-  publicServerUrl: '',
+  publicServerUrl: 'https://roomkhata-euum.onrender.com',
   announcement: { ...DEFAULT_ANNOUNCEMENT },
   featureFlags: { ...DEFAULT_FEATURE_FLAGS },
   updatedAt: new Date().toISOString(),
@@ -159,6 +159,18 @@ function normalizeAppConfig(raw: Partial<SystemAppConfig> | null | undefined): S
       ...(raw?.featureFlags || {}),
     },
   };
+}
+
+const ADMIN_OWNER_EMAIL = 'ujjwalkumartripathi@gmail.com';
+
+function isFirebaseAppAdmin(): boolean {
+  const user = auth.currentUser;
+  return Boolean(
+    user &&
+      user.email &&
+      user.email.trim().toLowerCase() === ADMIN_OWNER_EMAIL &&
+      user.emailVerified === true
+  );
 }
 
 function logAdminFirestoreNotice(op: string, path: string, err: unknown) {
@@ -299,7 +311,7 @@ export const adminService = {
       console.warn('Failed to save log to localStorage:', err);
     }
 
-    if (auth.currentUser?.email?.toLowerCase() === 'ujjwalkumartripathi@gmail.com') {
+    if (isFirebaseAppAdmin()) {
       try {
         await addDoc(collection(db, 'admin_security_logs'), logEntry);
       } catch (err) {
@@ -326,21 +338,23 @@ export const adminService = {
       }
     }
 
-    try {
-      const q = query(
-        collection(db, 'admin_security_logs'),
-        orderBy('timestamp', 'desc'),
-        limit(50)
-      );
-      const snapshot = await getDocs(q);
-      if (!snapshot.empty) {
-        return snapshot.docs.map((d) => ({
-          id: d.id,
-          ...(d.data() as Omit<SecurityLog, 'id'>),
-        }));
+    if (isFirebaseAppAdmin()) {
+      try {
+        const q = query(
+          collection(db, 'admin_security_logs'),
+          orderBy('timestamp', 'desc'),
+          limit(50)
+        );
+        const snapshot = await getDocs(q);
+        if (!snapshot.empty) {
+          return snapshot.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<SecurityLog, 'id'>),
+          }));
+        }
+      } catch (err) {
+        logAdminFirestoreNotice('list', 'admin_security_logs', err);
       }
-    } catch (err) {
-      logAdminFirestoreNotice('list', 'admin_security_logs', err);
     }
 
     try {
@@ -374,7 +388,7 @@ export const adminService = {
       }
     }
 
-    if (auth.currentUser?.email?.toLowerCase() === 'ujjwalkumartripathi@gmail.com') {
+    if (isFirebaseAppAdmin()) {
       try {
         const q = query(collection(db, 'admin_security_logs'), limit(100));
         const snap = await getDocs(q);
@@ -386,6 +400,20 @@ export const adminService = {
   },
 
   subscribeSecurityLogs(callback: (logs: SecurityLog[]) => void): () => void {
+    const readLocalLogs = (): SecurityLog[] => {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_SECURITY_LOGS_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    };
+
+    if (!isFirebaseAppAdmin()) {
+      callback(readLocalLogs());
+      return () => {};
+    }
+
     try {
       const q = query(
         collection(db, 'admin_security_logs'),
@@ -402,19 +430,16 @@ export const adminService = {
             }));
             callback(logs);
           } else {
-            const raw = localStorage.getItem(LOCAL_STORAGE_SECURITY_LOGS_KEY);
-            callback(raw ? JSON.parse(raw) : []);
+            callback(readLocalLogs());
           }
         },
         (error) => {
           logAdminFirestoreNotice('snapshot', 'admin_security_logs', error);
-          const raw = localStorage.getItem(LOCAL_STORAGE_SECURITY_LOGS_KEY);
-          callback(raw ? JSON.parse(raw) : []);
+          callback(readLocalLogs());
         }
       );
     } catch {
-      const raw = localStorage.getItem(LOCAL_STORAGE_SECURITY_LOGS_KEY);
-      callback(raw ? JSON.parse(raw) : []);
+      callback(readLocalLogs());
       return () => {};
     }
   },
@@ -615,6 +640,9 @@ export const adminService = {
 
   // Live Rooms & Users Explorer for Admin Control Dashboard
   async getAllRoomsSummary(): Promise<AdminRoomSummary[]> {
+    if (!isFirebaseAppAdmin()) {
+      return [];
+    }
     try {
       const snap = await getDocs(query(collection(db, 'rooms'), limit(100)));
       return snap.docs.map((d) => {
@@ -639,6 +667,9 @@ export const adminService = {
   },
 
   async getAllUsersSummary(): Promise<AdminUserSummary[]> {
+    if (!isFirebaseAppAdmin()) {
+      return [];
+    }
     try {
       const snap = await getDocs(query(collection(db, 'users'), limit(150)));
       return snap.docs.map((d) => {

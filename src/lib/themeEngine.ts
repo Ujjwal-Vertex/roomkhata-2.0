@@ -30,9 +30,92 @@ export interface RoomKhataPreferences {
   themeMode: ThemeModePreference;
   density: UiDensity;
   fontScale: FontScale;
+  oledBlack?: boolean;
+  accentOverride?: string | null;
   dashboardPrefs: DashboardWidgetPrefs;
   notificationPrefs: NotificationPrefs;
 }
+
+export interface AccentPreset {
+  id: string;
+  name: string;
+  hex: string;
+  strong: string;
+  soft: string;
+  gradient: string;
+  fabGradient: string;
+  pillBg: string;
+  pillText: string;
+}
+
+export const ACCENT_PRESETS: AccentPreset[] = [
+  {
+    id: 'emerald',
+    name: 'Emerald',
+    hex: '#10B981',
+    strong: '#059669',
+    soft: 'rgba(16, 185, 129, 0.14)',
+    gradient: 'linear-gradient(135deg, #065F46 0%, #059669 52%, #10B981 100%)',
+    fabGradient: 'linear-gradient(145deg, #34D399 0%, #10B981 55%, #059669 100%)',
+    pillBg: '#065F46',
+    pillText: '#A7F3D0',
+  },
+  {
+    id: 'ocean',
+    name: 'Ocean',
+    hex: '#0EA5E9',
+    strong: '#0284C7',
+    soft: 'rgba(14, 165, 233, 0.14)',
+    gradient: 'linear-gradient(135deg, #0C4A6E 0%, #0284C7 52%, #38BDF8 100%)',
+    fabGradient: 'linear-gradient(145deg, #38BDF8 0%, #0EA5E9 55%, #0284C7 100%)',
+    pillBg: '#075985',
+    pillText: '#BAE6FD',
+  },
+  {
+    id: 'violet',
+    name: 'Violet',
+    hex: '#8B5CF6',
+    strong: '#6D28D9',
+    soft: 'rgba(139, 92, 246, 0.15)',
+    gradient: 'linear-gradient(135deg, #4C1D95 0%, #6D28D9 52%, #8B5CF6 100%)',
+    fabGradient: 'linear-gradient(145deg, #A78BFA 0%, #8B5CF6 55%, #6D28D9 100%)',
+    pillBg: '#4C1D95',
+    pillText: '#DDD6FE',
+  },
+  {
+    id: 'rose',
+    name: 'Rose',
+    hex: '#F43F5E',
+    strong: '#E11D48',
+    soft: 'rgba(244, 63, 94, 0.14)',
+    gradient: 'linear-gradient(135deg, #881337 0%, #E11D48 52%, #FB7185 100%)',
+    fabGradient: 'linear-gradient(145deg, #FB7185 0%, #F43F5E 55%, #E11D48 100%)',
+    pillBg: '#9F1239',
+    pillText: '#FECDD3',
+  },
+  {
+    id: 'amber',
+    name: 'Amber',
+    hex: '#F59E0B',
+    strong: '#D97706',
+    soft: 'rgba(245, 158, 11, 0.15)',
+    gradient: 'linear-gradient(135deg, #78350F 0%, #D97706 52%, #F59E0B 100%)',
+    fabGradient: 'linear-gradient(145deg, #FBBF24 0%, #F59E0B 55%, #D97706 100%)',
+    pillBg: '#92400E',
+    pillText: '#FDE68A',
+  },
+  {
+    id: 'indigo',
+    name: 'Indigo',
+    hex: '#6366F1',
+    strong: '#4F46E5',
+    soft: 'rgba(99, 102, 241, 0.15)',
+    gradient: 'linear-gradient(135deg, #1E1B4B 0%, #4338CA 52%, #6366F1 100%)',
+    fabGradient: 'linear-gradient(145deg, #818CF8 0%, #6366F1 55%, #4F46E5 100%)',
+    pillBg: '#3730A3',
+    pillText: '#C7D2FE',
+  },
+];
 
 export interface ThemePaletteDefinition {
   id: PaletteThemeId;
@@ -417,6 +500,8 @@ export const DEFAULT_PREFERENCES: RoomKhataPreferences = {
   themeMode: 'light',
   density: 'comfortable',
   fontScale: 'normal',
+  oledBlack: false,
+  accentOverride: null,
   dashboardPrefs: {
     showInsights: true,
     showAnalytics: true,
@@ -444,11 +529,18 @@ export function loadSavedPreferences(): RoomKhataPreferences {
         parsed.themeMode === 'light' || parsed.themeMode === 'dark' || parsed.themeMode === 'system'
           ? parsed.themeMode
           : DEFAULT_PREFERENCES.themeMode;
+      const validAccent =
+        typeof parsed.accentOverride === 'string' &&
+        ACCENT_PRESETS.some((p) => p.hex.toLowerCase() === parsed.accentOverride?.toLowerCase())
+          ? parsed.accentOverride
+          : null;
       return {
         paletteTheme: validPalette,
         themeMode: validMode,
         density: parsed.density === 'compact' ? 'compact' : 'comfortable',
         fontScale: parsed.fontScale === 'large' ? 'large' : 'normal',
+        oledBlack: Boolean(parsed.oledBlack),
+        accentOverride: validAccent,
         dashboardPrefs: {
           ...DEFAULT_PREFERENCES.dashboardPrefs,
           ...(parsed.dashboardPrefs || {}),
@@ -513,44 +605,84 @@ export function applyThemeEngineToDom(prefs: RoomKhataPreferences): 'light' | 'd
     root.style.colorScheme = 'dark';
   }
 
+  const isOled = effective === 'dark' && Boolean(prefs.oledBlack);
+  const accentPreset = prefs.accentOverride
+    ? ACCENT_PRESETS.find((p) => p.hex.toLowerCase() === prefs.accentOverride?.toLowerCase()) || null
+    : null;
+
   root.setAttribute('data-rk-theme', palette.id);
   root.setAttribute('data-density', prefs.density);
   root.setAttribute('data-font-scale', prefs.fontScale);
+  if (isOled) {
+    root.setAttribute('data-oled', 'true');
+  } else {
+    root.removeAttribute('data-oled');
+  }
+
+  const effectiveBg = isOled ? '#000000' : tokens.bg;
+  const effectiveSurface = isOled ? 'rgba(11, 11, 14, 0.94)' : tokens.surface;
+  const effectiveSurfacePanel = isOled ? '#0B0B0E' : tokens.surfacePanel;
+  const effectiveSurfaceBar = isOled ? 'rgba(0, 0, 0, 0.9)' : tokens.surfaceBar;
+  const effectiveSurfaceTile = isOled ? 'rgba(255, 255, 255, 0.055)' : tokens.surfaceTile;
+  const effectiveBorder = isOled ? 'rgba(255, 255, 255, 0.11)' : tokens.border;
+  const effectiveVeil = isOled ? 'rgba(0, 0, 0, 0.92)' : tokens.veilBg;
+
+  const effectiveAccent = accentPreset
+    ? effective === 'dark'
+      ? accentPreset.hex
+      : accentPreset.strong
+    : tokens.accent;
+  const effectiveAccentStrong = accentPreset ? accentPreset.strong : tokens.accentStrong;
+  const effectiveAccentSoft = accentPreset ? accentPreset.soft : tokens.accentSoft;
+  const effectiveGradient = accentPreset ? accentPreset.gradient : tokens.gradient;
+  const effectiveFabGradient = accentPreset ? accentPreset.fabGradient : tokens.fabGradient;
+  const effectivePillBg = accentPreset ? accentPreset.pillBg : tokens.activePillBg;
+  const effectivePillText = accentPreset
+    ? effective === 'dark'
+      ? accentPreset.pillText
+      : '#FFFFFF'
+    : tokens.activePillText;
+  const effectiveBorderHover = accentPreset ? `${accentPreset.hex}66` : tokens.borderHover;
+  const effectiveFabShadow = accentPreset ? `${accentPreset.hex}66` : tokens.fabShadow;
 
   const vars: Record<string, string> = {
-    '--rk-bg': tokens.bg,
+    '--rk-bg': effectiveBg,
     '--rk-fg': tokens.fg,
     '--rk-muted': tokens.muted,
-    '--rk-pine': tokens.accentStrong,
-    '--rk-mint': tokens.accent,
-    '--rk-accent': tokens.accent,
-    '--rk-accent-strong': tokens.accentStrong,
-    '--rk-accent-soft': tokens.accentSoft,
-    '--rk-gradient': tokens.gradient,
-    '--rk-hero-gradient': tokens.heroGradient,
-    '--rk-surface': tokens.surface,
-    '--rk-surface-panel': tokens.surfacePanel,
-    '--rk-surface-bar': tokens.surfaceBar,
-    '--rk-surface-tile': tokens.surfaceTile,
-    '--rk-border': tokens.border,
-    '--rk-border-hover': tokens.borderHover,
-    '--rk-orb-1': tokens.orb1,
-    '--rk-orb-2': tokens.orb2,
-    '--rk-orb-3': tokens.orb3,
-    '--rk-dock': tokens.dockBg,
-    '--rk-dock-drawer': tokens.dockDrawer,
-    '--rk-fab-gradient': tokens.fabGradient,
-    '--rk-fab-shadow': tokens.fabShadow,
-    '--rk-veil-bg': tokens.veilBg,
-    '--rk-pill-active-bg': tokens.activePillBg,
-    '--rk-pill-active-text': tokens.activePillText,
+    '--rk-pine': effectiveAccentStrong,
+    '--rk-mint': effectiveAccent,
+    '--rk-accent': effectiveAccent,
+    '--rk-accent-strong': effectiveAccentStrong,
+    '--rk-accent-soft': effectiveAccentSoft,
+    '--rk-gradient': effectiveGradient,
+    '--rk-hero-gradient': accentPreset ? accentPreset.gradient : tokens.heroGradient,
+    '--rk-surface': effectiveSurface,
+    '--rk-surface-panel': effectiveSurfacePanel,
+    '--rk-surface-bar': effectiveSurfaceBar,
+    '--rk-surface-tile': effectiveSurfaceTile,
+    '--rk-border': effectiveBorder,
+    '--rk-border-hover': effectiveBorderHover,
+    '--rk-orb-1': isOled ? 'rgba(255, 255, 255, 0.025)' : tokens.orb1,
+    '--rk-orb-2': isOled ? 'rgba(0, 0, 0, 0)' : tokens.orb2,
+    '--rk-orb-3': isOled ? 'rgba(0, 0, 0, 0)' : tokens.orb3,
+    '--rk-dock': isOled
+      ? 'linear-gradient(180deg, rgba(14, 14, 18, 0.97) 0%, rgba(0, 0, 0, 0.99) 100%)'
+      : tokens.dockBg,
+    '--rk-dock-drawer': isOled
+      ? 'linear-gradient(180deg, rgba(16, 16, 20, 0.98) 0%, rgba(0, 0, 0, 0.99) 100%)'
+      : tokens.dockDrawer,
+    '--rk-fab-gradient': effectiveFabGradient,
+    '--rk-fab-shadow': effectiveFabShadow,
+    '--rk-veil-bg': effectiveVeil,
+    '--rk-pill-active-bg': effectivePillBg,
+    '--rk-pill-active-text': effectivePillText,
   };
 
   Object.entries(vars).forEach(([key, val]) => {
     root.style.setProperty(key, val);
   });
 
-  syncNativeSystemBars(effective === 'dark', tokens.bg);
+  syncNativeSystemBars(effective === 'dark', effectiveBg);
 
   return effective;
 }

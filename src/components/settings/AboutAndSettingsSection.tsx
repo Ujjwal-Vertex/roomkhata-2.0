@@ -4,7 +4,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useAdmin } from '../../context/AdminContext';
 import { useRoom } from '../../context/RoomContext';
 import { useAuth } from '../../context/AuthContext';
-import { triggerHaptic } from '../../lib/haptics';
+import { triggerHaptic, getHapticsEnabled, setHapticsEnabled } from '../../lib/haptics';
 import {
   MotionRefreshMode,
   getMotionMode,
@@ -37,6 +37,9 @@ import {
   FileText,
   HelpCircle,
   ExternalLink,
+  Vibrate,
+  MessageSquareHeart,
+  Lock,
 } from 'lucide-react';
 
 interface AboutAndSettingsSectionProps {
@@ -44,12 +47,14 @@ interface AboutAndSettingsSectionProps {
   onNavigateToTab?: (tab: string) => void;
   onOpenBiometricSettings?: () => void;
   isBiometricLockActive?: boolean;
+  onLockAppNow?: () => void;
   onCheckUpdates?: () => void;
   onInstallApk?: () => void;
   hasUpdateBadge?: boolean;
   onOpenPublicPage?: (page: 'about' | 'privacy' | 'terms' | 'support') => void;
   onOpenTour?: () => void;
   onOpenPermissions?: () => void;
+  onOpenFeedback?: () => void;
 }
 
 const DEVELOPER_TEAM = [
@@ -84,12 +89,14 @@ export const AboutAndSettingsSection: React.FC<AboutAndSettingsSectionProps> = (
   onNavigateToTab,
   onOpenBiometricSettings,
   isBiometricLockActive = false,
+  onLockAppNow,
   onCheckUpdates,
   onInstallApk,
   hasUpdateBadge = false,
   onOpenPublicPage,
   onOpenTour,
   onOpenPermissions,
+  onOpenFeedback,
 }) => {
   const { isDark, setTheme } = useTheme();
   const { language, toggleLanguage } = useLanguage();
@@ -99,6 +106,7 @@ export const AboutAndSettingsSection: React.FC<AboutAndSettingsSectionProps> = (
   const isOwner = (currentUser?.email || '').trim().toLowerCase() === ADMIN_OWNER_EMAIL;
 
   const [motionMode, setMotionState] = useState<MotionRefreshMode>(() => getMotionMode());
+  const [hapticsOn, setHapticsOn] = useState<boolean>(() => getHapticsEnabled());
   const [selectedMemberId, setSelectedMemberId] = useState<string>('lead');
 
   useEffect(() => {
@@ -120,7 +128,10 @@ export const AboutAndSettingsSection: React.FC<AboutAndSettingsSectionProps> = (
       {/* Section Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 px-1">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#143D2E] dark:text-[#3CD088]">
+          <p
+            className="text-[11px] font-bold uppercase tracking-[0.14em]"
+            style={{ color: 'var(--rk-accent)' }}
+          >
             Preferences &amp; Studio Profile
           </p>
           <h2
@@ -272,16 +283,61 @@ export const AboutAndSettingsSection: React.FC<AboutAndSettingsSectionProps> = (
             <button
               type="button"
               onClick={() => {
+                const next = !hapticsOn;
+                setHapticsEnabled(next);
+                setHapticsOn(next);
+                if (next) triggerHaptic('selection');
+              }}
+              className="w-full py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer hover:opacity-85 transition-opacity min-h-[44px]"
+            >
+              <span className="flex items-center gap-2.5 font-semibold">
+                <Vibrate className="w-4 h-4 shrink-0" style={{ color: 'var(--rk-accent)' }} />
+                <span>Haptic Touch Feedback</span>
+              </span>
+              <span
+                className={`inline-flex w-9 h-5 rounded-full p-0.5 transition-colors shrink-0 ${
+                  hapticsOn ? '' : isDark ? 'bg-white/15' : 'bg-slate-300'
+                }`}
+                style={hapticsOn ? { background: 'var(--rk-accent)' } : undefined}
+              >
+                <span
+                  className={`w-4 h-4 rounded-full bg-white shadow transition-transform ${
+                    hapticsOn ? 'translate-x-4' : 'translate-x-0'
+                  }`}
+                />
+              </span>
+            </button>
+
+            {onOpenFeedback && (
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('light');
+                  onOpenFeedback();
+                }}
+                className="w-full py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer hover:opacity-85 transition-opacity min-h-[44px]"
+              >
+                <span className="flex items-center gap-2.5 font-semibold">
+                  <MessageSquareHeart className="w-4 h-4 shrink-0" style={{ color: 'var(--rk-accent)' }} />
+                  <span>Send Feedback / Report Bug</span>
+                </span>
+                <ChevronRight className="w-3.5 h-3.5 opacity-60" />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
                 triggerHaptic('selection');
                 toggleLanguage();
               }}
               className="w-full py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer hover:opacity-85 transition-opacity min-h-[44px]"
             >
               <span className="flex items-center gap-2.5 font-semibold">
-                <Languages className="w-4 h-4 text-[#34C782] shrink-0" />
+                <Languages className="w-4 h-4 shrink-0" style={{ color: 'var(--rk-accent)' }} />
                 <span>App Language</span>
               </span>
-              <span className="font-mono text-[11.5px] font-bold text-[#143D2E] dark:text-[#3CD088]">
+              <span className="font-mono text-[11.5px] font-bold" style={{ color: 'var(--rk-accent)' }}>
                 {language === 'hi' ? 'हिंदी (Hindi)' : 'English (EN)'}
               </span>
             </button>
@@ -307,25 +363,40 @@ export const AboutAndSettingsSection: React.FC<AboutAndSettingsSectionProps> = (
             )}
 
             {onOpenBiometricSettings && (
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic('light');
-                  onOpenBiometricSettings();
-                }}
-                className="w-full py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer hover:opacity-85 transition-opacity min-h-[44px]"
-              >
-                <span className="flex items-center gap-2.5 font-semibold">
-                  <Fingerprint className="w-4 h-4 text-emerald-500 shrink-0" />
-                  <span>Face ID &amp; Biometric App Lock</span>
-                </span>
-                <span className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-300">
-                  <span className={isBiometricLockActive ? 'text-emerald-500 font-bold' : ''}>
-                    {isBiometricLockActive ? 'Active' : 'Configure'}
+              <div className="w-full py-2 flex items-center justify-between gap-2 min-h-[44px]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('light');
+                    onOpenBiometricSettings();
+                  }}
+                  className="flex-1 flex items-center justify-between gap-2 text-left cursor-pointer hover:opacity-85 transition-opacity py-1"
+                >
+                  <span className="flex items-center gap-2.5 font-semibold min-w-0">
+                    <Fingerprint className="w-4 h-4 text-emerald-500 shrink-0" />
+                    <span className="truncate">Face ID &amp; Biometric App Lock</span>
                   </span>
-                  <ChevronRight className="w-3.5 h-3.5 opacity-60" />
-                </span>
-              </button>
+                  <span className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-300 shrink-0">
+                    <span className={isBiometricLockActive ? 'text-emerald-500 font-bold' : ''}>
+                      {isBiometricLockActive ? 'Active' : 'Configure'}
+                    </span>
+                    <ChevronRight className="w-3.5 h-3.5 opacity-60" />
+                  </span>
+                </button>
+                {isBiometricLockActive && onLockAppNow && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('medium');
+                      onLockAppNow();
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25 flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
+                  >
+                    <Lock className="w-3 h-3" />
+                    <span>Lock Now</span>
+                  </button>
+                )}
+              </div>
             )}
 
             {onNavigateToTab && (

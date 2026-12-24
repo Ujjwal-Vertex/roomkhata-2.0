@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { useTheme } from '../../context/ThemeContext';
 
-type EmptyVariant = 'expenses' | 'settlements' | 'dues' | 'groceries' | 'notices' | 'members' | 'default';
+type EmptyVariant = 'expenses' | 'settlements' | 'dues' | 'groceries' | 'notices' | 'members' | 'files' | 'bills' | 'celebration' | 'default';
 
 interface EmptyStateProps {
   variant?: EmptyVariant;
@@ -90,6 +90,24 @@ const EmptyArtwork: React.FC<{ variant: EmptyVariant }> = ({ variant }) => {
         <>
           <circle cx="44" cy="39" r="9" fill="var(--rk-accent)" fillOpacity="0.2" stroke="var(--rk-accent)" strokeWidth="2" />
           <path d="M44 35V40M44 43.5H44.01" stroke="var(--rk-accent)" strokeWidth="2.2" strokeLinecap="round" />
+        </>
+      )}
+      {variant === 'celebration' && (
+        <>
+          <circle cx="44" cy="39" r="11" fill="var(--rk-accent)" fillOpacity="0.2" stroke="var(--rk-accent)" strokeWidth="2.2" />
+          <path d="M39 39.5L42.5 43L49.5 35.5" stroke="var(--rk-accent)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      )}
+      {variant === 'files' && (
+        <>
+          <path d="M27 32H39L42 36H61V50H27V32Z" fill="var(--rk-accent)" fillOpacity="0.16" stroke="var(--rk-accent)" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M36 43H52" stroke="var(--rk-accent)" strokeWidth="1.8" strokeLinecap="round" />
+        </>
+      )}
+      {variant === 'bills' && (
+        <>
+          <rect x="31" y="30" width="26" height="22" rx="4" fill="var(--rk-accent)" fillOpacity="0.14" stroke="var(--rk-accent)" strokeWidth="2" />
+          <path d="M36 37H52M36 42H46" stroke="var(--rk-accent)" strokeWidth="1.8" strokeLinecap="round" />
         </>
       )}
       {(variant === 'members' || variant === 'default') && (

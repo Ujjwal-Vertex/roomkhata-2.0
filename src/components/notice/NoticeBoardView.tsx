@@ -26,6 +26,7 @@ import {
 interface Props {
   onNotifySuccess?: (msg: string) => void;
   onNotifyError?: (msg: string) => void;
+  onNotifyUndo?: (msg: string, onUndo: () => Promise<void> | void) => void;
   onNavigateToTab?: (tab: string) => void;
   quickActionNonce?: number;
 }
@@ -33,6 +34,7 @@ interface Props {
 export const NoticeBoardView: React.FC<Props> = ({
   onNotifySuccess = () => {},
   onNotifyError = () => {},
+  onNotifyUndo,
   onNavigateToTab,
   quickActionNonce,
 }) => {
@@ -110,12 +112,6 @@ export const NoticeBoardView: React.FC<Props> = ({
     }
   }, [quickActionNonce]);
 
-  useEffect(() => {
-    if (quickActionNonce) {
-      handleOpenAdd();
-    }
-  }, [quickActionNonce]);
-
   const handleOpenEdit = (n: RoomNotice) => {
     setEditingNotice(n);
     setCategory(n.category);
@@ -172,11 +168,28 @@ export const NoticeBoardView: React.FC<Props> = ({
 
   const handleDelete = async (noticeId: string) => {
     if (!roomId) return;
+    const snapshot = notices.find((n) => n.id === noticeId);
     try {
       await noticeService.deleteNotice(roomId, noticeId);
-      if (onNotifySuccess) onNotifySuccess('Notice removed');
-    } catch (err) {
+      if (snapshot && onNotifyUndo && currentUser) {
+        onNotifyUndo('Notice removed', async () => {
+          await noticeService.saveNotice(roomId, {
+            category: snapshot.category,
+            title: snapshot.title,
+            content: snapshot.content || '',
+            pinned: snapshot.pinned,
+            meta: snapshot.meta || {},
+            createdByUid: currentUser.uid,
+            createdByName: snapshot.createdByName || userProfile?.name || 'Member',
+          });
+          onNotifySuccess('Notice restored');
+        });
+      } else if (onNotifySuccess) {
+        onNotifySuccess('Notice removed');
+      }
+    } catch (err: any) {
       console.error(err);
+      onNotifyError?.(err?.message || 'Failed to delete notice');
     }
   };
 

@@ -6,41 +6,42 @@ export interface AppFeatureHighlight {
   accent: 'emerald' | 'sky' | 'amber' | 'violet';
 }
 
-export const APP_VERSION = '3.3.0';
-export const APP_BUILD_ID = '2026.12.21.330';
-export const APP_RELEASE_DATE = 'Dec 21, 2026';
-export const APP_RELEASE_TITLE = 'RoomKhata 3.3.0 — Clean Brand, Fast Free Hosting & AI';
+export const APP_VERSION = '3.4.0';
+export const APP_BUILD_ID = '2026.12.22.340';
+export const APP_RELEASE_DATE = 'Dec 22, 2026';
+export const APP_RELEASE_TITLE = 'RoomKhata 3.4.0 — Album Art Color Sync & Sleep Timer';
 
 export const LATEST_WHATS_NEW: AppFeatureHighlight[] = [
   {
-    id: 'google_signin',
-    title: 'Continue with Google (APK & Web)',
+    id: 'album_color_sync',
+    title: 'Album Art Color Sync & Sleep Timer',
     description:
-      'Keep Email & Password login first or sign in fast with Continue with Google on both the Android APK and browser.',
-    accent: 'sky',
+      'Music glow, equalizer, dock, and player automatically match your current song cover colors, with a smooth 15–60 min sleep timer fade-out.',
+    tabTarget: 'music',
+    accent: 'violet',
   },
   {
-    id: 'spotify_playlist_music',
-    title: 'Spotify Playlist Import & Full Songs',
+    id: 'dashboard_services_dock',
+    title: 'Zero-Scroll Dashboard Cockpit & Privacy Mode',
     description:
-      'Paste any public Spotify playlist, album, track, or share link (up to 100 tracks) and play full-length songs smoothly.',
-    tabTarget: 'music',
+      'Compact tabbed cockpit (Overview, Charts, Insights, Quick Apps), 1-tap Privacy Hide ₹ toggle, Roommate Balance Radar, and live music controls.',
+    tabTarget: 'dashboard',
     accent: 'emerald',
   },
   {
-    id: 'sky_voice_call',
-    title: 'Faster Ask Sky AI & Live Voice Calls',
+    id: 'smart_keyboard',
+    title: 'Smart Keyboard Auto-Correct & Suggestions',
     description:
-      'Quicker first-try AI replies, automatic connection recovery, polished voice picker, and 1-tap Open in Chrome support.',
+      'Natural-language typing across chat, search, and notes enables auto-correct and suggestions while keeping emails, IDs, and OTPs exact.',
     tabTarget: 'messenger',
-    accent: 'amber',
+    accent: 'sky',
   },
   {
-    id: 'private_wallet',
-    title: 'Private Personal Wallet Vault',
+    id: 'live_ai_voice_calls',
+    title: 'Direct Ask Sky AI, Calls & Spotify Music',
     description:
-      'Track your personal income, EMIs, and savings privately in a dedicated owner-only ledger.',
-    tabTarget: 'personal_wallet',
-    accent: 'violet',
+      'Pre-connected to your live server for instant AI replies, voice calls, Google Sign-In, and full Spotify playlist imports inside the APK.',
+    tabTarget: 'music',
+    accent: 'amber',
   },
 ];

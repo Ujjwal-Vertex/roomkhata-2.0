@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useRoom } from '../../context/RoomContext';
+import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useTheme } from '../../context/ThemeContext';
 import { triggerHaptic } from '../../lib/haptics';
@@ -54,6 +55,7 @@ export const SpotlightSearchModal: React.FC<Props> = ({
   onNavigateToTab,
 }) => {
   const { expenses, personalDues, members, room, roomId } = useRoom();
+  const { currentUser } = useAuth();
   const { t, language, toggleLanguage } = useLanguage();
   const { isDark, toggleTheme } = useTheme();
 
@@ -88,14 +90,18 @@ export const SpotlightSearchModal: React.FC<Props> = ({
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen || !roomId) return;
+    if (!isOpen || !currentUser?.uid || !roomId) {
+      setNotices([]);
+      setGroceries([]);
+      return;
+    }
     const unsubNotices = noticeService.subscribeNotices(roomId, setNotices, () => {});
     const unsubGroceries = groceryService.subscribeGroceries(roomId, setGroceries, () => {});
     return () => {
       unsubNotices();
       unsubGroceries();
     };
-  }, [isOpen, roomId]);
+  }, [isOpen, currentUser?.uid, roomId]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -272,6 +278,10 @@ export const SpotlightSearchModal: React.FC<Props> = ({
           <input
             ref={inputRef}
             type="text"
+            autoCorrect="on"
+            autoCapitalize="sentences"
+            spellCheck={true}
+            enterKeyHint="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('spotlight.placeholder')}

@@ -432,6 +432,86 @@
         "createdAt": { "type": "string" }
       },
       "required": ["title", "artist", "source", "addedByUid", "addedByName", "createdAt"]
+    },
+    "UserFeedback": {
+      "title": "UserFeedback",
+      "description": "In-app user rating, design suggestion, feature request, or bug report submitted by signed-in users",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "userName": { "type": "string", "maxLength": 120 },
+        "userEmail": { "type": "string", "maxLength": 180 },
+        "category": { "type": "string", "enum": ["bug", "design", "feature", "love"] },
+        "rating": { "type": "number" },
+        "message": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["new", "reviewed"] },
+        "appVersion": { "type": "string" },
+        "theme": { "type": "string" },
+        "activeTab": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["uid", "userName", "category", "rating", "message", "status", "appVersion", "createdAt"]
+    },
+    "SavedAppFile": {
+      "title": "SavedAppFile",
+      "description": "Metadata-only record of exported reports, salary slips, and cloud doc links inside a user's in-app file vault",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string", "maxLength": 180 },
+        "folder": { "type": "string", "enum": ["reports", "salary", "bills", "docs", "chat"] },
+        "mimeType": { "type": "string" },
+        "sizeBytes": { "type": "number" },
+        "source": { "type": "string", "enum": ["pdf_export", "csv_export", "excel_export", "manual_note", "chat_media"] },
+        "note": { "type": "string", "maxLength": 400 },
+        "externalUrl": { "type": "string", "maxLength": 500 },
+        "roomName": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["uid", "name", "folder", "mimeType", "sizeBytes", "source", "createdAt"]
+    },
+    "PersonalSavingsGoal": {
+      "title": "PersonalSavingsGoal",
+      "description": "Strictly private savings goal owned by a single user",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "title": { "type": "string", "maxLength": 100 },
+        "targetPaise": { "type": "number" },
+        "savedPaise": { "type": "number" },
+        "targetDate": { "type": "string" },
+        "emoji": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["uid", "title", "targetPaise", "savedPaise", "emoji", "createdAt", "updatedAt"]
+    },
+    "RoomInfoCard": {
+      "title": "RoomInfoCard",
+      "description": "Shared room quick info card (Wi-Fi password, landlord phone, meter ID, LPG gas, emergency)",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["wifi", "landlord", "electricity", "gas", "emergency", "other"] },
+        "label": { "type": "string", "maxLength": 80 },
+        "value": { "type": "string", "maxLength": 200 },
+        "secondaryValue": { "type": "string", "maxLength": 120 },
+        "isSecret": { "type": "boolean" },
+        "createdByUid": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["category", "label", "value", "isSecret", "createdByUid", "updatedAt"]
+    },
+    "CategoryBudgetLimit": {
+      "title": "CategoryBudgetLimit",
+      "description": "Monthly spending limit for an expense category within a room",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string" },
+        "monthlyLimitPaise": { "type": "number" },
+        "updatedByUid": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["category", "monthlyLimitPaise", "updatedByUid", "updatedAt"]
     }
   },
   "firestore": {
@@ -534,6 +614,26 @@
     "/rooms/{roomId}/chat_presence/{presenceUid}": {
       "schema": "ChatPresence",
       "description": "Live online status and typing indicator for room members in messenger"
+    },
+    "/user_feedback/{feedbackId}": {
+      "schema": "UserFeedback",
+      "description": "In-app ratings, suggestions, and bug reports readable only by app admin"
+    },
+    "/users/{userId}/saved_files/{fileId}": {
+      "schema": "SavedAppFile",
+      "description": "Strictly private metadata vault for user exported reports and cloud doc links"
+    },
+    "/users/{userId}/savings_goals/{goalId}": {
+      "schema": "PersonalSavingsGoal",
+      "description": "Strictly private savings goals per user"
+    },
+    "/rooms/{roomId}/info_cards/{cardId}": {
+      "schema": "RoomInfoCard",
+      "description": "Shared room info vault (Wi-Fi, landlord, meters, gas, emergency contacts)"
+    },
+    "/rooms/{roomId}/category_budgets/{budgetId}": {
+      "schema": "CategoryBudgetLimit",
+      "description": "Monthly expense category budget limits per room"
     }
   }
 }

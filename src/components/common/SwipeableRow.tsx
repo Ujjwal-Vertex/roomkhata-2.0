@@ -10,6 +10,8 @@ interface SwipeableRowProps {
   canDelete?: boolean;
   editLabel?: string;
   deleteLabel?: string;
+  editIcon?: React.ReactNode;
+  editTone?: 'sky' | 'emerald';
   className?: string;
   style?: React.CSSProperties;
 }
@@ -27,6 +29,8 @@ export const SwipeableRow: React.FC<SwipeableRowProps> = ({
   canDelete = Boolean(onDelete),
   editLabel = 'Edit',
   deleteLabel = 'Delete',
+  editIcon,
+  editTone = 'sky',
   className = '',
   style,
 }) => {
@@ -265,7 +269,11 @@ export const SwipeableRow: React.FC<SwipeableRowProps> = ({
         <div
           style={{ opacity: trayOpacity }}
           className={`absolute inset-y-0 left-0 right-0 flex items-center justify-start px-3 rounded-[22px] transition-colors duration-150 ${
-            willAutoTrigger === 'edit'
+            editTone === 'emerald'
+              ? willAutoTrigger === 'edit'
+                ? 'bg-emerald-500 text-white'
+                : 'bg-emerald-600/95 text-white'
+              : willAutoTrigger === 'edit'
               ? 'bg-sky-500 text-white'
               : 'bg-sky-600/95 text-white'
           }`}
@@ -281,11 +289,13 @@ export const SwipeableRow: React.FC<SwipeableRowProps> = ({
             className="min-w-[64px] min-h-[48px] px-3 py-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-white active:scale-90 transition-transform cursor-pointer"
             aria-label={editLabel}
           >
-            <Edit2
-              className={`w-5 h-5 transition-transform duration-150 ${
+            <span
+              className={`inline-flex transition-transform duration-150 ${
                 willAutoTrigger === 'edit' ? 'scale-125' : 'scale-100'
               }`}
-            />
+            >
+              {editIcon || <Edit2 className="w-5 h-5" />}
+            </span>
             <span className="text-[11px] font-bold tracking-tight">
               {editLabel}
             </span>

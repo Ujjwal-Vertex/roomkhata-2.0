@@ -19,6 +19,7 @@ import { UPIQRCodeModal } from './UPIQRCodeModal';
 import { WhatsAppReminderModal } from './WhatsAppReminderModal';
 import { MemberAvatar } from '../common/MemberAvatar';
 import { EmptyState } from '../common/EmptyState';
+import { AllSettledCelebration } from '../common/AllSettledCelebration';
 import { DebtRelation } from '../../types';
 import {
   ArrowLeftRight,
@@ -36,12 +37,16 @@ import {
 interface Props {
   onNotifySuccess: (msg: string) => void;
   onNotifyError: (msg: string) => void;
+  onNotifyUndo?: (msg: string, onUndo: () => Promise<void> | void) => void;
+  onOpenFeedback?: () => void;
   quickActionNonce?: number;
 }
 
 export const SettlementView: React.FC<Props> = ({
   onNotifySuccess,
   onNotifyError,
+  onNotifyUndo,
+  onOpenFeedback,
   quickActionNonce,
 }) => {
   const { room, roomId, settlements, members, financialSummary, isAdmin } = useRoom();
@@ -66,12 +71,6 @@ export const SettlementView: React.FC<Props> = ({
     setPrefilledDebt(null);
     setIsModalOpen(true);
   };
-
-  useEffect(() => {
-    if (quickActionNonce && room?.status !== 'closed') {
-      handleOpenAdd();
-    }
-  }, [quickActionNonce, room?.status]);
 
   useEffect(() => {
     if (quickActionNonce && room?.status !== 'closed') {
@@ -106,10 +105,30 @@ export const SettlementView: React.FC<Props> = ({
     }
     triggerHaptic('heavy');
     setIsDeleting(true);
+    const snapshot = { ...deletingSettlement };
     try {
       await settlementService.deleteSettlement(roomId, deletingSettlement.id);
       triggerHaptic('success');
-      onNotifySuccess('Settlement record cleared successfully');
+      if (onNotifyUndo && currentUser) {
+        onNotifyUndo('Settlement record removed', async () => {
+          await settlementService.addSettlement(
+            roomId,
+            {
+              fromUid: snapshot.fromUid,
+              fromName: snapshot.fromName,
+              toUid: snapshot.toUid,
+              toName: snapshot.toName,
+              amountPaise: snapshot.amountPaise,
+              date: snapshot.date,
+              note: snapshot.note,
+            },
+            currentUser.uid
+          );
+          onNotifySuccess('Settlement restored');
+        });
+      } else {
+        onNotifySuccess('Settlement record cleared successfully');
+      }
       setDeletingSettlement(null);
     } catch (err: any) {
       console.error('Delete settlement error:', err);
@@ -270,7 +289,8 @@ export const SettlementView: React.FC<Props> = ({
           {room?.status !== 'closed' && (
             <button
               onClick={handleOpenAdd}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-500 shadow-sm transition-all cursor-pointer active:scale-95"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white shadow-sm transition-all cursor-pointer active:scale-95 hover:brightness-110"
+              style={{ background: 'var(--rk-gradient)' }}
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
               <span>{language === 'hi' ? 'पेमेंट दर्ज करें' : 'Record Payment'}</span>
@@ -278,6 +298,19 @@ export const SettlementView: React.FC<Props> = ({
           )}
         </div>
       </div>
+
+      {/* All Clear Celebration when zero pending debts remain */}
+      {members.length >= 2 &&
+        financialSummary.totalExpensePaise > 0 &&
+        financialSummary.debtRelations.length === 0 && (
+          <AllSettledCelebration
+            totalExpensePaise={financialSummary.totalExpensePaise}
+            totalSettledPaise={financialSummary.totalSettledPaise}
+            settlementCount={settlements.length}
+            onShareCard={handleShareHisabCard}
+            onOpenFeedback={onOpenFeedback}
+          />
+        )}
 
       {/* 1. Direct 1-on-1 Bilateral Hisab Board */}
       <ClearHisabBoard

@@ -362,30 +362,30 @@ export const AskSkyActionCards: React.FC<Props> = ({
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.2 }}
-            className={`rounded-2xl border p-2.5 text-xs transition-colors ${
+            className={`rounded-2xl border p-3 text-xs transition-colors ${
               isApplied
                 ? isDark
                   ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-200'
                   : 'bg-emerald-50 border-emerald-300 text-emerald-900'
                 : isDark
-                ? 'bg-black/30 border-[#0A84FF]/35 text-slate-100'
-                : 'bg-white/95 border-[#0A84FF]/30 text-slate-900 shadow-xs'
+                ? 'bg-black/28 border-white/15 text-slate-100'
+                : 'bg-white/95 border-slate-200 text-slate-900 shadow-xs'
             }`}
           >
             <div className="flex items-start justify-between gap-2">
-              <div className="flex items-start gap-2 min-w-0">
+              <div className="flex items-start gap-2.5 min-w-0 flex-1">
                 <div
-                  className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 ${
+                  className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
                     isApplied
                       ? 'bg-emerald-500/20 text-emerald-500'
-                      : 'bg-[#0A84FF]/15 text-[#0A84FF]'
+                      : 'rk-accent-soft'
                   }`}
                 >
-                  {isApplied ? <CheckCircle2 className="w-4 h-4" /> : <Icon className="w-3.5 h-3.5" />}
+                  {isApplied ? <CheckCircle2 className="w-4 h-4" /> : <Icon className="w-4 h-4" />}
                 </div>
-                <div className="min-w-0">
-                  <p className="font-bold truncate">{act.label}</p>
-                  <p className="text-[11px] opacity-80 truncate">
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold leading-snug break-words">{act.label}</p>
+                  <p className="text-[11px] opacity-80 leading-snug mt-0.5 break-words tabular-nums">
                     {act.type === 'add_expense' &&
                       `${act.title || 'Expense'} · ₹${act.amountRupees} (${act.category || 'Other'}) · Paid by ${
                         act.paidByName || myName
@@ -412,16 +412,16 @@ export const AskSkyActionCards: React.FC<Props> = ({
                   type="button"
                   onClick={() => handleDismiss(act.id)}
                   aria-label="Dismiss action"
-                  className="p-1 rounded-lg opacity-55 hover:opacity-100 cursor-pointer shrink-0"
+                  className="min-w-[32px] min-h-[32px] flex items-center justify-center rounded-lg opacity-55 hover:opacity-100 cursor-pointer shrink-0"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
 
-            <div className="mt-2 flex items-center gap-2 flex-wrap">
+            <div className="mt-2.5 flex items-center gap-2 flex-wrap">
               {isApplied ? (
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>Saved to Room Ledger</span>
                 </span>
@@ -431,7 +431,8 @@ export const AskSkyActionCards: React.FC<Props> = ({
                     type="button"
                     disabled={isBusy}
                     onClick={() => handleConfirm(act)}
-                    className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-[11px] font-bold cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-xl disabled:opacity-60 text-white text-[11.5px] font-bold cursor-pointer transition-transform active:scale-95 hover:brightness-105"
+                    style={{ background: 'var(--rk-gradient)' }}
                   >
                     {isBusy ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -444,7 +445,7 @@ export const AskSkyActionCards: React.FC<Props> = ({
                   {settlementUpiLink && (
                     <a
                       href={settlementUpiLink}
-                      className="inline-flex items-center gap-1 min-h-[34px] px-3 py-1 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold transition-colors"
+                      className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-[11.5px] font-bold transition-colors tabular-nums"
                     >
                       <Smartphone className="w-3.5 h-3.5" />
                       <span>Pay ₹{act.amountRupees} UPI</span>
@@ -478,7 +479,7 @@ export const AskSkyActionCards: React.FC<Props> = ({
                   });
                 }
               }}
-              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-[11.5px] font-bold shadow-xs transition-colors cursor-pointer tabular-nums"
             >
               <Smartphone className="w-3.5 h-3.5" />
               <span>

@@ -314,11 +314,11 @@
   animation: dockSpringPop 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Adaptive 5-Theme Matte Fintech Surfaces */
+/* Adaptive 5-Theme Flagship Fintech Surfaces (single-elevation calm depth) */
 .rk-card {
   background: var(--rk-surface);
   border: 1px solid var(--rk-border);
-  box-shadow: 0 10px 26px -14px rgba(15, 23, 42, 0.22);
+  box-shadow: 0 8px 24px -16px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.045);
   border-radius: 22px;
   position: relative;
   overflow: hidden;
@@ -337,11 +337,32 @@
   transform: scale(0.985);
 }
 
+.rk-kpi-card {
+  background: var(--rk-surface);
+  border: 1px solid var(--rk-border);
+  box-shadow: 0 6px 20px -16px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  border-radius: 20px;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.rk-kpi-card:hover {
+  border-color: var(--rk-border-hover);
+  transform: translateY(-1px);
+}
+
+.rk-kpi-card:active {
+  transform: scale(0.985);
+}
+
 .rk-hero-band {
   background: var(--rk-hero-gradient);
-  box-shadow: 0 18px 40px -18px rgba(6, 78, 59, 0.42);
+  box-shadow: 0 22px 48px -22px rgba(4, 24, 18, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   position: relative;
   overflow: hidden;
+}
+
+.rk-balance-heading {
+  text-wrap: balance;
 }
 
 .rk-surface-soft {
@@ -485,23 +506,29 @@
   animation: feedSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
-/* Day Mode Elevation Refinements */
+/* Day Mode Elevation Refinements (crisp neutral separation, zero heavy outlines) */
 .theme-light .ios-glass-bar {
-  box-shadow: 0 1px 10px -4px rgba(15, 36, 27, 0.06);
+  box-shadow: 0 1px 12px -4px rgba(15, 36, 27, 0.06);
 }
 
 .theme-light .ios-glass-panel {
-  box-shadow: 0 14px 34px -10px rgba(15, 36, 27, 0.14);
+  box-shadow: 0 18px 40px -14px rgba(15, 36, 27, 0.14);
 }
 
 .theme-light .ios-glass-card,
-.theme-light .rk-card {
-  box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.06);
+.theme-light .rk-card,
+.theme-light .rk-kpi-card {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 20px -14px rgba(15, 23, 42, 0.09);
 }
 
 .theme-light .ios-glass-card:hover,
-.theme-light .rk-card:hover {
-  box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.09);
+.theme-light .rk-card:hover,
+.theme-light .rk-kpi-card:hover {
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04), 0 12px 26px -14px rgba(15, 23, 42, 0.12);
+}
+
+.theme-light .rk-hero-band {
+  box-shadow: 0 20px 44px -22px rgba(6, 78, 59, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
 .theme-light .ios-glass-tile {
@@ -512,9 +539,141 @@
   .animate-splash-orbit,
   .animate-splash-aura,
   .animate-splash-bar,
-  .animate-shimmer::after {
+  .animate-shimmer::after,
+  .rk-music-orb-1,
+  .rk-music-orb-2,
+  .rk-music-orb-3,
+  .rk-music-spectrum,
+  .rk-music-prism-border,
+  .rk-eq-bar {
     animation: none !important;
   }
+}
+
+/* ==========================================================================
+   COLORFUL LIVE MUSIC AMBIENT ANIMATIONS (GPU-ONLY transform + opacity)
+   ========================================================================== */
+@keyframes rkMusicDrift1 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.72;
+  }
+  33% {
+    transform: translate3d(8vw, 6vh, 0) scale(1.16);
+    opacity: 0.92;
+  }
+  66% {
+    transform: translate3d(-4vw, 10vh, 0) scale(0.94);
+    opacity: 0.65;
+  }
+}
+
+@keyframes rkMusicDrift2 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1.04);
+    opacity: 0.68;
+  }
+  50% {
+    transform: translate3d(-9vw, -6vh, 0) scale(1.2);
+    opacity: 0.95;
+  }
+}
+
+@keyframes rkMusicDrift3 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(0.96);
+    opacity: 0.58;
+  }
+  40% {
+    transform: translate3d(7vw, -8vh, 0) scale(1.18);
+    opacity: 0.88;
+  }
+  80% {
+    transform: translate3d(-5vw, -3vh, 0) scale(1.02);
+    opacity: 0.7;
+  }
+}
+
+@keyframes rkMusicSpectrumSlide {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0%, 0, 0);
+  }
+}
+
+@keyframes rkPrismSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes rkEqPulse1 {
+  0%, 100% { transform: scaleY(0.32); }
+  50% { transform: scaleY(1); }
+}
+
+@keyframes rkEqPulse2 {
+  0%, 100% { transform: scaleY(0.88); }
+  45% { transform: scaleY(0.26); }
+}
+
+@keyframes rkEqPulse3 {
+  0%, 100% { transform: scaleY(0.45); }
+  55% { transform: scaleY(0.98); }
+}
+
+@keyframes rkEqPulse4 {
+  0%, 100% { transform: scaleY(0.75); }
+  35% { transform: scaleY(0.28); }
+  75% { transform: scaleY(1); }
+}
+
+.rk-music-orb-1 {
+  animation: rkMusicDrift1 11s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.rk-music-orb-2 {
+  animation: rkMusicDrift2 13s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.rk-music-orb-3 {
+  animation: rkMusicDrift3 9.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.rk-music-spectrum {
+  animation: rkMusicSpectrumSlide 3.6s linear infinite;
+  will-change: transform;
+}
+
+.rk-music-prism-border {
+  animation: rkPrismSpin 5.5s linear infinite;
+  will-change: transform;
+}
+
+.rk-eq-bar {
+  transform-origin: bottom center;
+  will-change: transform;
+}
+.rk-eq-bar-1 { animation: rkEqPulse1 0.68s ease-in-out infinite; }
+.rk-eq-bar-2 { animation: rkEqPulse2 0.56s ease-in-out infinite; }
+.rk-eq-bar-3 { animation: rkEqPulse3 0.74s ease-in-out infinite; }
+.rk-eq-bar-4 { animation: rkEqPulse4 0.62s ease-in-out infinite; }
+
+[data-motion="reduced"] .rk-music-orb-1,
+[data-motion="reduced"] .rk-music-orb-2,
+[data-motion="reduced"] .rk-music-orb-3,
+[data-motion="reduced"] .rk-music-spectrum,
+[data-motion="reduced"] .rk-music-prism-border,
+[data-motion="reduced"] .rk-eq-bar {
+  animation: none !important;
 }
 
 /* ==========================================================================
@@ -711,4 +870,427 @@
     inset 0 1.5px 0 rgba(255, 255, 255, 0.45),
     0 10px 26px -4px rgba(37, 99, 235, 0.58);
 }
+
+/* ==========================================================================
+   GLOBAL UI/UX MICRO-INTERACTIONS: CONFETTI, TOAST PROGRESS, TACTILE PRESS
+   ========================================================================== */
+@keyframes rkConfettiBurst {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(0.6);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(calc(var(--tx, 0px) * 0.65), calc(var(--ty, -60px) * 0.72), 0)
+      rotate(calc(var(--rot, 120deg) * 0.5)) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--tx, 0px), calc(var(--ty, -60px) + 52px), 0)
+      rotate(var(--rot, 120deg)) scale(0.45);
+  }
+}
+
+.rk-confetti-piece {
+  animation: rkConfettiBurst 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes rkToastDrain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.rk-toast-progress {
+  animation-name: rkToastDrain;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+  will-change: transform;
+}
+
+.rk-press {
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.rk-press:active {
+  transform: scale(0.95);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rk-confetti-piece,
+  .rk-toast-progress,
+  .animate-shimmer::after,
+  .rk-orb-ring-pulse,
+  .rk-orb-spin-slow,
+  .rk-orb-spin-reverse {
+    animation: none !important;
+  }
+  .rk-confetti-piece {
+    opacity: 0 !important;
+  }
+}
+
+/* ==========================================================================
+   OLED PURE BLACK MODE + THEME UTILITIES + MOBILE SHEET POLISH
+   ========================================================================== */
+[data-oled="true"].dark,
+[data-oled="true"].dark body {
+  background-color: #000000 !important;
+}
+
+[data-oled="true"].dark .ios-glass-card,
+[data-oled="true"].dark .rk-card {
+  background: #0B0B0E;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+[data-oled="true"].dark .ios-glass-panel {
+  background: #09090C;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+[data-oled="true"].dark .ios-glass-bar {
+  background: rgba(0, 0, 0, 0.9);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+.rk-btn-primary {
+  background: var(--rk-gradient);
+  color: #FFFFFF;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 8px 20px -6px var(--rk-fab-shadow);
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), filter 0.16s ease, box-shadow 0.16s ease;
+}
+
+.rk-btn-primary:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.rk-btn-primary:active {
+  transform: scale(0.97);
+}
+
+.rk-accent-text {
+  color: var(--rk-accent);
+}
+
+.rk-accent-soft {
+  background: var(--rk-accent-soft);
+  color: var(--rk-accent);
+}
+
+.rk-modal-sheet {
+  border-radius: 26px 26px 0 0;
+}
+
+@media (min-width: 640px) {
+  .rk-modal-sheet {
+    border-radius: 24px;
+  }
+}
+
+/* ==========================================================================
+   SKY VOICE CALL FULL-SCREEN ORB ANIMATIONS (GPU-only)
+   ========================================================================== */
+@keyframes rkOrbRingPulse {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+}
+
+@keyframes rkOrbSpinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes rkOrbSpinReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+.rk-orb-ring-pulse {
+  animation: rkOrbRingPulse 2.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.rk-orb-spin-slow {
+  animation: rkOrbSpinSlow 14s linear infinite;
+  will-change: transform;
+}
+
+.rk-orb-spin-reverse {
+  animation: rkOrbSpinReverse 20s linear infinite;
+  will-change: transform;
+}
+
+/* ==========================================================================
+   SCREEN-RATIO ADAPTIVE SKY VOICE CALL STAGE & CONTROLS
+   Handles 320x568, 375x667, tall 20:9 phones, landscape phones, tablets & desktop
+   ========================================================================== */
+.rk-call-orb-box {
+  width: clamp(128px, min(46vw, 31dvh), 248px);
+  height: clamp(128px, min(46vw, 31dvh), 248px);
+}
+
+.rk-call-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(0.5rem, 1.8dvh, 1.25rem);
+}
+
+.rk-call-orb-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.45rem, 1.6dvh, 1rem);
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.rk-call-captions-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.625rem;
+  width: 100%;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.rk-call-captions-card {
+  max-height: clamp(88px, 18dvh, 168px);
+}
+
+.rk-call-captions-card[data-expanded="true"] {
+  max-height: clamp(160px, 34dvh, 300px);
+}
+
+.rk-call-dock-btn {
+  width: clamp(48px, min(13vw, 9.5dvh), 58px);
+  height: clamp(48px, min(13vw, 9.5dvh), 58px);
+}
+
+.rk-call-dock-end {
+  width: clamp(54px, min(15vw, 10.5dvh), 64px);
+  height: clamp(54px, min(15vw, 10.5dvh), 64px);
+}
+
+/* Landscape phones & short wide viewports (e.g. 844x390, 915x412) */
+@media (orientation: landscape) and (max-height: 540px) {
+  .rk-call-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+    align-items: center;
+    gap: 1.25rem;
+  }
+
+  .rk-call-orb-box {
+    width: clamp(112px, min(26vw, 44dvh), 192px);
+    height: clamp(112px, min(26vw, 44dvh), 192px);
+  }
+
+  .rk-call-orb-col {
+    flex: unset;
+    gap: 0.45rem;
+  }
+
+  .rk-call-captions-col {
+    justify-content: center;
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+  }
+
+  .rk-call-captions-card,
+  .rk-call-captions-card[data-expanded="true"] {
+    height: 100%;
+    max-height: min(58dvh, 260px);
+  }
+
+  .rk-call-dock-btn {
+    width: 46px;
+    height: 46px;
+  }
+
+  .rk-call-dock-end {
+    width: 52px;
+    height: 52px;
+  }
+}
+
+/* Tablets (landscape) & Widescreen Desktops */
+@media (min-width: 900px) and (min-height: 541px) {
+  .rk-call-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+    align-items: center;
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+  }
+
+  .rk-call-orb-box {
+    width: clamp(190px, min(28vw, 40dvh), 296px);
+    height: clamp(190px, min(28vw, 40dvh), 296px);
+  }
+
+  .rk-call-orb-col {
+    flex: unset;
+    gap: 1.1rem;
+  }
+
+  .rk-call-captions-col {
+    justify-content: center;
+    height: 100%;
+    max-height: min(62dvh, 480px);
+    min-height: 0;
+  }
+
+  .rk-call-captions-card,
+  .rk-call-captions-card[data-expanded="true"] {
+    max-height: min(54dvh, 420px);
+    height: 100%;
+  }
+}
+
+@keyframes rkSkyWaveBar {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.rk-sky-wave-bar {
+  transform-origin: center center;
+  will-change: transform;
+  animation: rkSkyWaveBar 0.9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rk-sky-wave-bar {
+    animation: none !important;
+  }
+}
+
+/* ============================================================================
+ * Messenger Split-Pane Theme — Obsidian Indigo-Plum, Warm Pearl & Muted Iris
+ * (Atmospheric curved-glow layout inspired by modern direct-messaging UI,
+ *  with an original dark-plum / amber-iris palette distinct from petrol teal)
+ * ============================================================================ */
+.rk-msg-shell {
+  background:
+    radial-gradient(120% 52% at 50% 0%, rgba(108, 82, 180, 0.34) 0%, rgba(28, 22, 48, 0.22) 48%, transparent 78%),
+    radial-gradient(110% 42% at 50% 100%, rgba(88, 62, 148, 0.26) 0%, transparent 72%),
+    linear-gradient(180deg, #120f1e 0%, #09080f 46%, #0b0913 100%);
+}
+
+html:not(.dark) .rk-msg-shell {
+  background:
+    radial-gradient(120% 48% at 50% 0%, rgba(139, 114, 212, 0.16) 0%, transparent 72%),
+    radial-gradient(110% 38% at 50% 100%, rgba(244, 154, 106, 0.12) 0%, transparent 68%),
+    linear-gradient(180deg, #f5f2fa 0%, #faf8fc 52%, #f1ecf7 100%);
+}
+
+.rk-msg-sidebar {
+  background:
+    radial-gradient(120% 38% at 50% 0%, rgba(114, 86, 186, 0.28) 0%, transparent 72%),
+    radial-gradient(110% 30% at 50% 100%, rgba(74, 52, 126, 0.22) 0%, transparent 70%),
+    rgba(11, 9, 19, 0.92);
+}
+
+html:not(.dark) .rk-msg-sidebar {
+  background:
+    radial-gradient(120% 36% at 50% 0%, rgba(139, 114, 212, 0.14) 0%, transparent 72%),
+    rgba(247, 244, 251, 0.94);
+}
+
+.rk-msg-header {
+  background: linear-gradient(180deg, rgba(84, 64, 138, 0.34) 0%, rgba(24, 19, 40, 0.62) 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.72), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+}
+
+html:not(.dark) .rk-msg-header {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(245, 240, 252, 0.88) 100%);
+  border-bottom: 1px solid rgba(35, 24, 68, 0.08);
+  box-shadow: 0 8px 24px -18px rgba(35, 24, 68, 0.18);
+}
+
+.rk-msg-chat-bg {
+  background:
+    radial-gradient(115% 42% at 50% 0%, rgba(108, 82, 180, 0.24) 0%, transparent 64%),
+    radial-gradient(95% 32% at 85% 92%, rgba(244, 154, 106, 0.07) 0%, transparent 65%),
+    transparent;
+}
+
+html:not(.dark) .rk-msg-chat-bg {
+  background:
+    radial-gradient(115% 42% at 50% 0%, rgba(139, 114, 212, 0.1) 0%, transparent 64%),
+    transparent;
+}
+
+.rk-msg-composer-bar {
+  background: linear-gradient(180deg, rgba(22, 18, 36, 0.72) 0%, rgba(44, 34, 74, 0.56) 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 -10px 28px -18px rgba(0, 0, 0, 0.7);
+}
+
+html:not(.dark) .rk-msg-composer-bar {
+  background: linear-gradient(180deg, rgba(250, 248, 253, 0.92) 0%, rgba(238, 233, 248, 0.95) 100%);
+  border-top: 1px solid rgba(35, 24, 68, 0.08);
+}
+
+/* Signature high-contrast bubbles: Warm Pearl incoming / Muted Iris outgoing */
+.rk-msg-bubble-in {
+  background: #f6f3f9;
+  color: #161324;
+  border-radius: 20px 20px 20px 6px;
+  box-shadow: 0 8px 22px -12px rgba(0, 0, 0, 0.5);
+}
+
+html:not(.dark) .rk-msg-bubble-in {
+  background: #ffffff;
+  color: #171426;
+  border: 1px solid rgba(35, 24, 68, 0.07);
+  box-shadow: 0 6px 18px -10px rgba(35, 24, 68, 0.12);
+}
+
+.rk-msg-bubble-out {
+  background: linear-gradient(135deg, #d7cef0 0%, #c1b6e3 100%);
+  color: #151126;
+  border-radius: 20px 20px 6px 20px;
+  box-shadow: 0 8px 22px -12px rgba(0, 0, 0, 0.52);
+}
+
+html:not(.dark) .rk-msg-bubble-out {
+  background: linear-gradient(135deg, #e5dff6 0%, #d4c9ee 100%);
+  color: #171328;
+  border: 1px solid rgba(108, 82, 180, 0.16);
+  box-shadow: 0 6px 18px -10px rgba(82, 58, 152, 0.16);
+}
+
 

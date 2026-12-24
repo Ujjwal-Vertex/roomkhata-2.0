@@ -11,6 +11,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { triggerHaptic } from '../../lib/haptics';
 import { copyToClipboard } from '../../lib/clipboard';
 import { WorkspaceWorld } from '../../lib/workspaceMode';
+import { ThemeQuickPicker } from './ThemeQuickPicker';
 import {
   ShieldCheck,
   Copy,
@@ -43,6 +44,9 @@ import {
   Music2,
   CalendarClock,
   Wallet,
+  Palette,
+  MessageSquareHeart,
+  FolderOpen,
 } from 'lucide-react';
 
 interface Props {
@@ -59,6 +63,8 @@ interface Props {
   hasUpdateBadge?: boolean;
   onOpenNotifications?: () => void;
   unreadNotificationCount?: number;
+  tabBadges?: Record<string, number>;
+  onOpenFeedback?: () => void;
 }
 
 export const Navbar: React.FC<Props> = ({
@@ -75,6 +81,8 @@ export const Navbar: React.FC<Props> = ({
   hasUpdateBadge = false,
   onOpenNotifications,
   unreadNotificationCount = 0,
+  tabBadges = {},
+  onOpenFeedback,
 }) => {
   const { currentUser, userProfile, logout } = useAuth();
   const { room, isAdmin, connectionStatus, switchRoom } = useRoom();
@@ -86,10 +94,12 @@ export const Navbar: React.FC<Props> = ({
   const [copied, setCopied] = useState(false);
   const [isToolsDropdownOpen, setIsToolsDropdownOpen] = useState(false);
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
+  const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
   const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
 
   const toolsRef = useRef<HTMLDivElement>(null);
   const accountRef = useRef<HTMLDivElement>(null);
+  const themeRef = useRef<HTMLDivElement>(null);
 
   const copyRoomId = async () => {
     if (!room?.roomId) return;
@@ -108,6 +118,9 @@ export const Navbar: React.FC<Props> = ({
       }
       if (accountRef.current && !accountRef.current.contains(e.target as Node)) {
         setIsAccountMenuOpen(false);
+      }
+      if (themeRef.current && !themeRef.current.contains(e.target as Node)) {
+        setIsThemeMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -140,6 +153,7 @@ export const Navbar: React.FC<Props> = ({
   const secondaryTools = isWorkWorld
     ? [
         { id: 'music', label: language === 'hi' ? 'म्यूज़िक स्टूडियो' : 'Music Studio', icon: Music2, desc: 'Liquid Glass radio, ambient & Spotify' },
+        { id: 'files', label: language === 'hi' ? 'माय फ़ाइल्स' : 'My Files Vault', icon: FolderOpen, desc: 'In-app PDF, CSV & room docs' },
         { id: 'personal_wallet', label: language === 'hi' ? 'मेरा वॉलेट' : 'Private Wallet', icon: Wallet, desc: 'Owner-only savings, income & EMIs' },
         { id: 'settings', label: 'Settings & Team', icon: Settings, desc: '144Hz motion, app lock & developer bio' },
       ]
@@ -148,8 +162,9 @@ export const Navbar: React.FC<Props> = ({
           ? [{ id: 'personal_dues', label: t('nav.personalDues'), icon: Lock, desc: 'Private 1-on-1 loans & dues', lgHidden: true }]
           : []),
         { id: 'music', label: language === 'hi' ? 'म्यूज़िक स्टूडियो' : 'Music Studio', icon: Music2, desc: 'Liquid Glass player, lofi & Spotify' },
-        { id: 'autopilot', label: language === 'hi' ? 'बिल व ड्यूटी' : 'Bills & Duties', icon: CalendarClock, desc: 'Recurring bills & roommate rotation' },
-        { id: 'personal_wallet', label: language === 'hi' ? 'मेरा वॉलेट' : 'Private Wallet', icon: Wallet, desc: 'Owner-only savings, income & EMIs' },
+        { id: 'files', label: language === 'hi' ? 'माय फ़ाइल्स' : 'My Files Vault', icon: FolderOpen, desc: 'In-app PDF, CSV & room docs' },
+        { id: 'autopilot', label: language === 'hi' ? 'बिल व ड्यूटी' : 'Bills & Duties', icon: CalendarClock, desc: 'Recurring bills, info & budgets' },
+        { id: 'personal_wallet', label: language === 'hi' ? 'मेरा वॉलेट' : 'Private Wallet', icon: Wallet, desc: 'Owner-only savings, goals & EMIs' },
         ...(flags.enableGrocery !== false
           ? [{ id: 'grocery', label: t('nav.grocery'), icon: ShoppingCart, desc: t('grocery.subtitle') }]
           : []),
@@ -172,8 +187,8 @@ export const Navbar: React.FC<Props> = ({
 
   return (
     <header className="ios-glass-bar sticky top-0 z-40 transition-colors duration-200 pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-3 md:gap-6 h-16">
+      <div className="max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between gap-2.5 md:gap-6 h-14 sm:h-16">
           {/* ZONE 1: Brand Identity + Room Selector */}
           <div className="flex items-center gap-2.5 min-w-0 shrink">
             <button
@@ -282,6 +297,11 @@ export const Navbar: React.FC<Props> = ({
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" />
                   <span>{item.label}</span>
+                  {(tabBadges[item.id] || 0) > 0 && (
+                    <span className="ml-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[9.5px] font-extrabold font-mono leading-none flex items-center justify-center tabular-nums">
+                      {tabBadges[item.id] > 9 ? '9+' : tabBadges[item.id]}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -318,6 +338,9 @@ export const Navbar: React.FC<Props> = ({
               >
                 <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
                 <span>{t('nav.more')}</span>
+                {secondaryTools.some((st) => (tabBadges[st.id] || 0) > 0) && (
+                  <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+                )}
                 <ChevronDown
                   className={`w-3.5 h-3.5 transition-transform duration-150 ${
                     isToolsDropdownOpen ? 'rotate-180' : ''
@@ -371,8 +394,15 @@ export const Navbar: React.FC<Props> = ({
                                 : 'text-[#506D60]'
                             }`}
                           />
-                          <div className="min-w-0">
-                            <span className="text-xs font-semibold block truncate">{tool.label}</span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-semibold block truncate">{tool.label}</span>
+                              {(tabBadges[tool.id] || 0) > 0 && (
+                                <span className="min-w-[17px] h-[17px] px-1 rounded-full bg-rose-500 text-white text-[9.5px] font-extrabold font-mono leading-none flex items-center justify-center shrink-0 tabular-nums">
+                                  {tabBadges[tool.id] > 9 ? '9+' : tabBadges[tool.id]}
+                                </span>
+                              )}
+                            </div>
                             <span
                               className={`text-[10.5px] block truncate ${
                                 isCurrent && !isDark ? 'text-white/80' : isDark ? 'text-slate-400' : 'text-slate-500'
@@ -426,10 +456,10 @@ export const Navbar: React.FC<Props> = ({
               }}
               title={isDark ? 'Switch to Day Mode' : 'Switch to Night Mode'}
               aria-label={isDark ? 'Switch to Day Mode' : 'Switch to Night Mode'}
-              className={`ios-glass-tile h-10 w-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer shrink-0 overflow-hidden ${
+              className={`h-9 w-9 sm:h-10 sm:w-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer shrink-0 overflow-hidden ${
                 isDark
                   ? 'hover:bg-white/[0.08] text-amber-300'
-                  : 'hover:bg-slate-100 text-slate-700'
+                  : 'hover:bg-slate-900/[0.06] text-slate-700'
               }`}
             >
               <AnimatePresence mode="wait" initial={false}>
@@ -459,6 +489,43 @@ export const Navbar: React.FC<Props> = ({
               </AnimatePresence>
             </button>
 
+            {/* Quick Color Theme Palette Popover */}
+            <div className="relative hidden sm:block" ref={themeRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('light');
+                  setIsThemeMenuOpen((prev) => !prev);
+                  setIsAccountMenuOpen(false);
+                  setIsToolsDropdownOpen(false);
+                }}
+                title="Change Color Theme"
+                aria-label="Change Color Theme"
+                className={`h-9 w-9 sm:h-10 sm:w-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                  isDark
+                    ? 'hover:bg-white/[0.08] text-slate-200'
+                    : 'hover:bg-slate-900/[0.06] text-slate-700'
+                }`}
+              >
+                <Palette className="w-4 h-4 shrink-0" style={{ color: 'var(--rk-accent)' }} />
+              </button>
+              <AnimatePresence>
+                {isThemeMenuOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 4, scale: 0.96 }}
+                    transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                    className={`ios-glass-panel absolute right-0 mt-2 w-64 rounded-2xl p-3.5 z-50 shadow-2xl ${
+                      isDark ? 'text-slate-100' : 'text-slate-900'
+                    }`}
+                  >
+                    <ThemeQuickPicker />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
             {room && onOpenNotifications && (
               <button
                 type="button"
@@ -468,10 +535,10 @@ export const Navbar: React.FC<Props> = ({
                 }}
                 title="Notifications Center"
                 aria-label="Open notifications"
-                className={`ios-glass-tile relative h-10 w-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                className={`relative h-9 w-9 sm:h-10 sm:w-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
                   isDark
                     ? 'hover:bg-white/[0.08] text-slate-200'
-                    : 'hover:bg-slate-100 text-slate-700'
+                    : 'hover:bg-slate-900/[0.06] text-slate-700'
                 }`}
               >
                 <Bell className="w-4 h-4 shrink-0" style={{ color: 'var(--rk-accent)' }} />
@@ -497,10 +564,10 @@ export const Navbar: React.FC<Props> = ({
                 }}
                 title="Quick Search (Ctrl+K)"
                 aria-label="Search"
-                className={`ios-glass-tile h-10 px-2.5 sm:px-3 rounded-xl text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                className={`h-9 sm:h-10 px-2.5 sm:px-3 rounded-xl text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                   isDark
                     ? 'hover:bg-white/[0.08] text-slate-200'
-                    : 'hover:bg-slate-100 text-slate-700'
+                    : 'hover:bg-slate-900/[0.06] text-slate-700'
                 }`}
               >
                 <Search className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--rk-accent)' }} />
@@ -527,10 +594,10 @@ export const Navbar: React.FC<Props> = ({
                   setIsToolsDropdownOpen(false);
                 }}
                 aria-label="Account and Room Menu"
-                className={`ios-glass-tile h-10 pl-1.5 pr-2.5 rounded-xl flex items-center gap-2 transition-colors cursor-pointer shrink-0 ${
+                className={`h-9 sm:h-10 pl-1.5 pr-2 rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 ${
                   isDark
                     ? 'hover:bg-white/[0.08] text-slate-200'
-                    : 'hover:bg-slate-100 text-slate-800'
+                    : 'hover:bg-slate-900/[0.06] text-slate-800'
                 }`}
               >
                 <div className="relative flex items-center">
@@ -601,6 +668,17 @@ export const Navbar: React.FC<Props> = ({
                       <span>Sync</span>
                       <span className="capitalize font-medium text-emerald-500">{connectionStatus}</span>
                     </div>
+                  </div>
+
+                  {/* Quick Color Theme Picker (Mobile & Desktop) */}
+                  <div
+                    className={`px-2.5 py-2.5 mb-1.5 rounded-xl border ${
+                      isDark
+                        ? 'bg-[#0B0E14]/55 border-white/[0.06]'
+                        : 'bg-slate-50/90 border-slate-200/70'
+                    }`}
+                  >
+                    <ThemeQuickPicker compact />
                   </div>
 
                   {/* Quick Preferences (Desktop + General) */}
@@ -751,6 +829,23 @@ export const Navbar: React.FC<Props> = ({
                       >
                         <DoorOpen className="w-3.5 h-3.5 text-slate-400" />
                         <span>{t('nav.switchRoom')}</span>
+                      </button>
+                    )}
+
+                    {onOpenFeedback && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic('light');
+                          setIsAccountMenuOpen(false);
+                          onOpenFeedback();
+                        }}
+                        className={`w-full px-2.5 py-2 rounded-xl text-left text-xs font-medium flex items-center gap-2.5 transition-colors cursor-pointer ${
+                          isDark ? 'hover:bg-white/[0.05] text-slate-200' : 'hover:bg-slate-100 text-slate-700'
+                        }`}
+                      >
+                        <MessageSquareHeart className="w-3.5 h-3.5" style={{ color: 'var(--rk-accent)' }} />
+                        <span>Send Feedback / Report Bug</span>
                       </button>
                     )}
 

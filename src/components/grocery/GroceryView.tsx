@@ -109,12 +109,14 @@ const STARTER_PACKS = [
 interface Props {
   onNotifySuccess?: (msg: string) => void;
   onNotifyError?: (msg: string) => void;
+  onNotifyUndo?: (msg: string, onUndo: () => void) => void;
   quickActionNonce?: number;
 }
 
 export const GroceryView: React.FC<Props> = ({
   onNotifySuccess,
   onNotifyError,
+  onNotifyUndo,
   quickActionNonce,
 }) => {
   const { roomId, members } = useRoom();
@@ -142,16 +144,6 @@ export const GroceryView: React.FC<Props> = ({
   const [expenseAmount, setExpenseAmount] = useState('');
   const [paidByUid, setPaidByUid] = useState(currentUser?.uid || '');
   const [convertingLoading, setConvertingLoading] = useState(false);
-
-  useEffect(() => {
-    if (quickActionNonce) {
-      setEditingItem(null);
-      setItemName('');
-      setItemQuantity('');
-      setItemCategory('Ration');
-      setShowAddModal(true);
-    }
-  }, [quickActionNonce]);
 
   useEffect(() => {
     if (quickActionNonce) {
@@ -395,14 +387,36 @@ export const GroceryView: React.FC<Props> = ({
     }
   };
 
-  // Delete Item
+  // Delete Item with optional Undo restore
   const handleDelete = async (itemId: string, name: string) => {
     if (!roomId) return;
+    const deletedItem = items.find((i) => i.id === itemId);
     triggerHaptic('heavy');
     try {
       await groceryService.deleteGroceryItem(roomId, itemId);
-      if (onNotifySuccess) {
-        onNotifySuccess(language === 'hi' ? `"${name}" हटा दिया गया` : `Removed "${name}"`);
+      const label = language === 'hi' ? `"${name}" हटा दिया गया` : `Removed "${name}"`;
+      if (onNotifyUndo && deletedItem) {
+        onNotifyUndo(label, () => {
+          groceryService
+            .addGroceryItem(roomId, {
+              name: deletedItem.name,
+              quantity: deletedItem.quantity,
+              category: deletedItem.category,
+              addedByUid: deletedItem.addedByUid || currentUser?.uid || '',
+              addedByName: deletedItem.addedByName || userProfile?.name || 'Member',
+            })
+            .then(() => {
+              triggerHaptic('success');
+              onNotifySuccess?.(
+                language === 'hi' ? `"${deletedItem.name}" वापस जुड़ गया` : `Restored "${deletedItem.name}"`
+              );
+            })
+            .catch(() => {
+              onNotifyError?.('Could not restore item.');
+            });
+        });
+      } else if (onNotifySuccess) {
+        onNotifySuccess(label);
       }
     } catch (err) {
       console.error(err);
@@ -734,8 +748,8 @@ export const GroceryView: React.FC<Props> = ({
         <div className="space-y-2.5">
           <p className="text-[11px] font-medium text-slate-400 px-1">
             {language === 'hi'
-              ? 'एडिट करने के लिए दाएं स्वाइप करें · डिलीट करने के लिए बाएं स्वाइप करें'
-              : 'Swipe right to edit · Swipe left to delete'}
+              ? 'हो गया / बाकी करने के लिए दाएं स्वाइप · हटाने के लिए बाएं स्वाइप करें'
+              : 'Swipe right to mark bought · Swipe left to delete'}
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {filteredItems.map((item) => {
@@ -746,9 +760,19 @@ export const GroceryView: React.FC<Props> = ({
                   key={item.id}
                   canEdit={true}
                   canDelete={true}
-                  onEdit={() => handleOpenEditModal(item)}
+                  onEdit={() => handleToggle(item)}
                   onDelete={() => handleDelete(item.id, item.name)}
-                  editLabel={language === 'hi' ? 'एडिट' : 'Edit'}
+                  editTone="emerald"
+                  editIcon={isBought ? <Circle className="w-5 h-5" /> : <CheckCircle2 className="w-5 h-5" />}
+                  editLabel={
+                    isBought
+                      ? language === 'hi'
+                        ? 'बाकी'
+                        : 'Pending'
+                      : language === 'hi'
+                      ? 'हो गया'
+                      : 'Bought'
+                  }
                   deleteLabel={language === 'hi' ? 'हटाएं' : 'Delete'}
                 >
                   <div

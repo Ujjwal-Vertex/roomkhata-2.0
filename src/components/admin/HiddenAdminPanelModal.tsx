@@ -20,6 +20,11 @@ import {
   GlobalAnnouncementConfig,
 } from '../../services/adminService';
 import { appUpdateService } from '../../services/appUpdateService';
+import {
+  feedbackService,
+  FeedbackCategory,
+  UserFeedbackItem,
+} from '../../services/feedbackService';
 import { normalizeBaseOrigin } from '../../services/apiBase';
 import { APP_BUILD_ID, APP_VERSION } from '../../lib/appVersion';
 import {
@@ -54,6 +59,7 @@ import {
   Check,
   Sparkles,
   Wrench,
+  MessageSquareHeart,
 } from 'lucide-react';
 
 type AdminTab =
@@ -61,6 +67,7 @@ type AdminTab =
   | 'branding'
   | 'controls'
   | 'explorer'
+  | 'feedback'
   | 'maintenance'
   | 'release'
   | 'security'
@@ -150,6 +157,29 @@ export const HiddenAdminPanelModal: React.FC = () => {
   const [allUsers, setAllUsers] = useState<AdminUserSummary[]>([]);
   const [explorerLoading, setExplorerLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // User Feedback inbox state
+  const [feedbackItems, setFeedbackItems] = useState<UserFeedbackItem[]>([]);
+  const [feedbackLoading, setFeedbackLoading] = useState(false);
+  const [feedbackFilter, setFeedbackFilter] = useState<'all' | FeedbackCategory>('all');
+
+  useEffect(() => {
+    if (!isAdminLoggedIn || activeTab !== 'feedback') return;
+    let active = true;
+    setFeedbackLoading(true);
+    feedbackService
+      .listFeedback(80)
+      .then((items) => {
+        if (active) setFeedbackItems(items);
+      })
+      .catch((err) => console.error('Load feedback error:', err))
+      .finally(() => {
+        if (active) setFeedbackLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isAdminLoggedIn, activeTab]);
 
   // Release & APK form state
   const [rVersion, setRVersion] = useState(APP_VERSION);
@@ -453,6 +483,12 @@ export const HiddenAdminPanelModal: React.FC = () => {
     { id: 'branding', label: 'Logo & Brand', icon: Palette },
     { id: 'controls', label: 'App Controls', icon: ToggleRight },
     { id: 'explorer', label: 'Rooms & Users', icon: Users },
+    {
+      id: 'feedback',
+      label: 'Feedback',
+      icon: MessageSquareHeart,
+      badge: feedbackItems.filter((f) => f.status === 'new').length,
+    },
     { id: 'maintenance', label: 'Maintenance', icon: Power },
     { id: 'release', label: 'Release & APK', icon: Rocket },
     { id: 'security', label: 'Security', icon: ShieldAlert, badge: failedAttempts.length },
@@ -1787,6 +1823,153 @@ export const HiddenAdminPanelModal: React.FC = () => {
                       })
                     )}
                   </div>
+                </div>
+              )}
+
+              {/* TAB: USER FEEDBACK & BUG REPORTS */}
+              {activeTab === 'feedback' && (
+                <div className="space-y-4">
+                  {(() => {
+                    const filtered =
+                      feedbackFilter === 'all'
+                        ? feedbackItems
+                        : feedbackItems.filter((f) => f.category === feedbackFilter);
+                    const avgRating =
+                      feedbackItems.length > 0
+                        ? (
+                            feedbackItems.reduce((acc, item) => acc + item.rating, 0) /
+                            feedbackItems.length
+                          ).toFixed(1)
+                        : '—';
+                    return (
+                      <>
+                        <div className="grid grid-cols-3 gap-2.5 text-xs">
+                          <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800">
+                            <span className="text-[10.5px] text-slate-400 block">Total</span>
+                            <span className="text-lg font-black text-white">{feedbackItems.length}</span>
+                          </div>
+                          <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800">
+                            <span className="text-[10.5px] text-slate-400 block">Avg Rating</span>
+                            <span className="text-lg font-black text-amber-400">{avgRating} ★</span>
+                          </div>
+                          <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800">
+                            <span className="text-[10.5px] text-slate-400 block">Unread</span>
+                            <span className="text-lg font-black text-emerald-400">
+                              {feedbackItems.filter((f) => f.status === 'new').length}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                            {(['all', 'design', 'feature', 'bug', 'love'] as const).map((cat) => (
+                              <button
+                                key={cat}
+                                type="button"
+                                onClick={() => setFeedbackFilter(cat)}
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold capitalize cursor-pointer ${
+                                  feedbackFilter === cat
+                                    ? 'bg-emerald-600 text-white'
+                                    : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-white'
+                                }`}
+                              >
+                                {cat}
+                              </button>
+                            ))}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFeedbackLoading(true);
+                              feedbackService
+                                .listFeedback(80)
+                                .then(setFeedbackItems)
+                                .finally(() => setFeedbackLoading(false));
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px] font-bold text-slate-300 hover:text-white inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <RefreshCw className={`w-3 h-3 ${feedbackLoading ? 'animate-spin' : ''}`} />
+                            <span>Refresh</span>
+                          </button>
+                        </div>
+
+                        <div className="space-y-2.5">
+                          {feedbackLoading ? (
+                            <p className="text-xs text-slate-400 py-8 text-center">Loading feedback...</p>
+                          ) : filtered.length === 0 ? (
+                            <p className="text-xs text-slate-400 py-8 text-center">
+                              No feedback messages in this category yet.
+                            </p>
+                          ) : (
+                            filtered.map((item) => (
+                              <div
+                                key={item.id}
+                                className={`p-3.5 rounded-2xl border space-y-2 ${
+                                  item.status === 'new'
+                                    ? 'bg-emerald-950/25 border-emerald-500/30'
+                                    : 'bg-slate-900 border-slate-800'
+                                }`}
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <span className="text-xs font-extrabold text-white truncate">
+                                      {item.userName}
+                                    </span>
+                                    <span className="px-1.5 py-0.5 rounded-md bg-white/10 text-[10px] font-bold uppercase text-sky-300">
+                                      {item.category}
+                                    </span>
+                                    <span className="text-[11px] font-bold text-amber-400">
+                                      {'★'.repeat(item.rating)}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={async () => {
+                                        const next = item.status === 'new' ? 'reviewed' : 'new';
+                                        await feedbackService.updateFeedbackStatus(item.id, next);
+                                        setFeedbackItems((prev) =>
+                                          prev.map((f) => (f.id === item.id ? { ...f, status: next } : f))
+                                        );
+                                      }}
+                                      className={`px-2 py-1 rounded-lg text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer ${
+                                        item.status === 'reviewed'
+                                          ? 'bg-emerald-600/25 text-emerald-300'
+                                          : 'bg-white/10 text-slate-300 hover:bg-white/20'
+                                      }`}
+                                    >
+                                      <CheckCircle2 className="w-3 h-3" />
+                                      <span>{item.status === 'reviewed' ? 'Reviewed' : 'Mark Done'}</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      aria-label="Delete feedback"
+                                      onClick={async () => {
+                                        await feedbackService.deleteFeedback(item.id);
+                                        setFeedbackItems((prev) => prev.filter((f) => f.id !== item.id));
+                                      }}
+                                      className="p-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                    </button>
+                                  </div>
+                                </div>
+                                <p className="text-xs text-slate-200 leading-relaxed whitespace-pre-wrap">
+                                  {item.message}
+                                </p>
+                                <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500 font-mono">
+                                  <span>{item.appVersion}</span>
+                                  {item.theme && <span>· {item.theme}</span>}
+                                  {item.activeTab && <span>· tab:{item.activeTab}</span>}
+                                  <span>· {new Date(item.createdAt).toLocaleString()}</span>
+                                </div>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      </>
+                    );
+                  })()}
                 </div>
               )}
 

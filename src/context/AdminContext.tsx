@@ -13,6 +13,7 @@ import { triggerHaptic } from '../lib/haptics';
 import { auth, db, doc, onAuthStateChanged } from '../lib/firebase';
 import {
   ADMIN_OWNER_EMAIL,
+  getRuntimePublicServerOrigin,
   isNativeOrBundledShell,
   isPublicDeployedOrigin,
   normalizeBaseOrigin,
@@ -98,22 +99,29 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // 2. Subscribe to real-time global app config (branding, logo, feature switches, announcements)
   const warmedPublicOriginRef = useRef<string>('');
   useEffect(() => {
-    const unsubscribe = adminService.subscribeAppConfig((config) => {
-      setAppConfig(config);
-      const nextOrigin = normalizeBaseOrigin(config.publicServerUrl || '');
-      setRuntimePublicServerOrigin(nextOrigin);
+    const pingWarmup = (origin: string) => {
       if (
         isNativeOrBundledShell() &&
-        isPublicDeployedOrigin(nextOrigin) &&
-        warmedPublicOriginRef.current !== nextOrigin
+        isPublicDeployedOrigin(origin) &&
+        warmedPublicOriginRef.current !== origin
       ) {
-        warmedPublicOriginRef.current = nextOrigin;
-        void fetch(`${nextOrigin}/health`, {
+        warmedPublicOriginRef.current = origin;
+        void fetch(`${origin}/health`, {
           method: 'GET',
           mode: 'no-cors',
           cache: 'no-store',
         }).catch(() => {});
       }
+    };
+
+    // Immediate silent warm-up ping for the built-in live Render server
+    pingWarmup(getRuntimePublicServerOrigin());
+
+    const unsubscribe = adminService.subscribeAppConfig((config) => {
+      setAppConfig(config);
+      const nextOrigin = normalizeBaseOrigin(config.publicServerUrl || '');
+      setRuntimePublicServerOrigin(nextOrigin);
+      pingWarmup(getRuntimePublicServerOrigin());
     });
     return () => {
       if (unsubscribe) unsubscribe();

@@ -4,11 +4,12 @@ import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { triggerHaptic } from '../../lib/haptics';
-import { Expense, ExpenseCategory } from '../../types';
+import { Expense, ExpenseCategory, CategoryBudgetLimit } from '../../types';
 import { formatINR, paiseToRupees } from '../../lib/currency';
 import { copyToClipboard } from '../../lib/clipboard';
 import { exportExpensesToPDF } from '../../lib/pdfExport';
 import { expenseService } from '../../services/expenseService';
+import { budgetService } from '../../services/budgetService';
 import { ExpenseModal } from './ExpenseModal';
 import { ReceiptModal } from './ReceiptModal';
 import { ConfirmModal } from '../common/ConfirmModal';
@@ -29,17 +30,20 @@ import {
   BookOpen,
   Share2,
   FileDown,
+  AlertTriangle,
 } from 'lucide-react';
 
 interface Props {
   onNotifySuccess: (msg: string) => void;
   onNotifyError: (msg: string) => void;
+  onNotifyUndo?: (msg: string, onUndo: () => void) => void;
   quickActionNonce?: number;
 }
 
 export const ExpenseView: React.FC<Props> = ({
   onNotifySuccess,
   onNotifyError,
+  onNotifyUndo,
   quickActionNonce,
 }) => {
   const { room, roomId, expenses, members, isAdmin, loading } = useRoom();
@@ -61,13 +65,34 @@ export const ExpenseView: React.FC<Props> = ({
   const [viewingReceiptExpense, setViewingReceiptExpense] = useState<Expense | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isPassbookOpen, setIsPassbookOpen] = useState(false);
+  const [budgets, setBudgets] = useState<CategoryBudgetLimit[]>([]);
 
   useEffect(() => {
-    if (quickActionNonce && room?.status !== 'closed') {
-      setEditingExpense(null);
-      setIsModalOpen(true);
+    if (!currentUser?.uid || !roomId) {
+      setBudgets([]);
+      return;
     }
-  }, [quickActionNonce, room?.status]);
+    return budgetService.subscribeBudgets(roomId, setBudgets, () => setBudgets([]));
+  }, [currentUser?.uid, roomId]);
+
+  const budgetAlerts = useMemo(() => {
+    if (budgets.length === 0) return [];
+    const monthPrefix = new Date().toISOString().slice(0, 7);
+    const spendByCat: Record<string, number> = {};
+    for (const e of expenses) {
+      if (e.date?.startsWith(monthPrefix)) {
+        spendByCat[e.category] = (spendByCat[e.category] || 0) + e.amountPaise;
+      }
+    }
+    return budgets
+      .map((b) => {
+        const spent = spendByCat[b.category] || 0;
+        const pct = b.monthlyLimitPaise > 0 ? Math.round((spent / b.monthlyLimitPaise) * 100) : 0;
+        return { ...b, spent, pct };
+      })
+      .filter((b) => b.pct >= 80)
+      .sort((a, b) => b.pct - a.pct);
+  }, [budgets, expenses]);
 
   useEffect(() => {
     if (quickActionNonce && room?.status !== 'closed') {
@@ -122,12 +147,29 @@ export const ExpenseView: React.FC<Props> = ({
 
   const handleDeleteConfirm = async () => {
     if (!roomId || !deletingExpense) return;
+    const deletedSnapshot = deletingExpense;
+    const ownerUid = deletedSnapshot.createdByUid || currentUser?.uid || '';
     triggerHaptic('heavy');
     setIsDeleting(true);
     try {
-      await expenseService.deleteExpense(roomId, deletingExpense.id, deletingExpense.title);
+      await expenseService.deleteExpense(roomId, deletedSnapshot.id, deletedSnapshot.title);
       triggerHaptic('success');
-      onNotifySuccess(`Deleted "${deletingExpense.title}"`);
+      if (onNotifyUndo && ownerUid) {
+        const { id: _id, createdAt: _createdAt, createdByUid: _createdByUid, ...rest } = deletedSnapshot;
+        onNotifyUndo(`Deleted "${deletedSnapshot.title}"`, () => {
+          expenseService
+            .addExpense(roomId, rest, ownerUid)
+            .then(() => {
+              triggerHaptic('success');
+              onNotifySuccess(`Restored "${deletedSnapshot.title}"`);
+            })
+            .catch(() => {
+              onNotifyError('Could not restore expense.');
+            });
+        });
+      } else {
+        onNotifySuccess(`Deleted "${deletedSnapshot.title}"`);
+      }
       setDeletingExpense(null);
     } catch (err: any) {
       console.error('Delete expense error:', err);
@@ -203,9 +245,9 @@ export const ExpenseView: React.FC<Props> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-5">
       {/* Top Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1">
         <div>
           <h2
             className={`text-xl sm:text-2xl font-black tracking-tight ${
@@ -270,6 +312,35 @@ export const ExpenseView: React.FC<Props> = ({
           )}
         </div>
       </div>
+
+      {/* Compact Monthly Budget Guard Alert Strip */}
+      {budgetAlerts.length > 0 && (
+        <div
+          role="status"
+          className={`rounded-2xl border px-3.5 py-2.5 flex items-start sm:items-center gap-2.5 text-xs ${
+            budgetAlerts[0].pct >= 100
+              ? isDark
+                ? 'bg-rose-500/12 border-rose-500/35 text-rose-200'
+                : 'bg-rose-50 border-rose-200 text-rose-800'
+              : isDark
+              ? 'bg-amber-500/12 border-amber-500/35 text-amber-200'
+              : 'bg-amber-50 border-amber-200 text-amber-900'
+          }`}
+        >
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 sm:mt-0" />
+          <div className="min-w-0 flex-1 leading-relaxed">
+            <strong className="font-bold mr-1">
+              {budgetAlerts[0].pct >= 100 ? 'Over Budget:' : 'Budget Warning:'}
+            </strong>
+            <span className="tabular-nums">
+              {budgetAlerts
+                .slice(0, 3)
+                .map((a) => `${a.category} ${a.pct}% (${formatINR(a.spent)} / ${formatINR(a.monthlyLimitPaise)})`)
+                .join(' · ')}
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* Filter and Search Controls */}
       <div className="rk-card p-4 space-y-3 transition-colors">

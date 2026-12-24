@@ -544,3 +544,53 @@ export interface PersonalWalletEntry {
   note?: string;
   createdAt: string;
 }
+
+export type AppFileFolder = 'reports' | 'salary' | 'bills' | 'docs' | 'chat';
+
+export interface SavedAppFile {
+  id: string;
+  uid: string;
+  name: string;
+  folder: AppFileFolder;
+  mimeType: string;
+  sizeBytes: number;
+  source: 'pdf_export' | 'csv_export' | 'excel_export' | 'manual_note' | 'chat_media';
+  note?: string;
+  externalUrl?: string;
+  roomName?: string;
+  createdAt: string;
+}
+
+export type RoomInfoCategory = 'wifi' | 'landlord' | 'electricity' | 'gas' | 'emergency' | 'other';
+
+export interface RoomInfoCard {
+  id: string;
+  category: RoomInfoCategory;
+  label: string;
+  value: string;
+  secondaryValue?: string;
+  isSecret?: boolean;
+  createdByUid: string;
+  updatedAt: string;
+}
+
+export interface CategoryBudgetLimit {
+  id: string; // category key
+  category: ExpenseCategory;
+  monthlyLimitPaise: number;
+  updatedByUid: string;
+  updatedAt: string;
+}
+
+export interface PersonalSavingsGoal {
+  id: string;
+  uid: string;
+  title: string;
+  targetPaise: number;
+  savedPaise: number;
+  targetDate?: string;
+  emoji?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+

@@ -1,0 +1,1 @@
+function e(t){let n={};for(let[r,i]of Object.entries(t))i!==void 0&&(n[r]=typeof i==`object`&&i&&!Array.isArray(i)&&!(i instanceof Date)?e(i):i);return n}export{e as t};

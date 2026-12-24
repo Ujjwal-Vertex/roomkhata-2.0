@@ -40,6 +40,7 @@ import {
 interface Props {
   onNotifySuccess: (msg: string) => void;
   onNotifyError: (msg: string) => void;
+  onNotifyUndo?: (msg: string, onUndo: () => void) => void;
   quickActionNonce?: number;
 }
 
@@ -48,6 +49,7 @@ type DueFilter = 'all_active' | 'my_lend' | 'my_borrow' | 'settled';
 export const PersonalDueView: React.FC<Props> = ({
   onNotifySuccess,
   onNotifyError,
+  onNotifyUndo,
   quickActionNonce,
 }) => {
   const { room, roomId, members, personalDues, isAdmin } = useRoom();
@@ -136,13 +138,39 @@ export const PersonalDueView: React.FC<Props> = ({
     }
   };
 
-  // Handle Delete
+  // Handle Delete with optional Undo restore
   const handleConfirmDelete = async () => {
     if (!roomId || !deletingDue) return;
+    const deleted = deletingDue;
     setIsDeleting(true);
     try {
-      await personalDueService.deletePersonalDue(roomId, deletingDue.id);
-      onNotifySuccess('Private loan record deleted successfully.');
+      await personalDueService.deletePersonalDue(roomId, deleted.id);
+      if (onNotifyUndo && currentUser) {
+        onNotifyUndo(`Deleted loan "${deleted.reason}"`, () => {
+          personalDueService
+            .addPersonalDue(
+              roomId,
+              {
+                lenderUid: deleted.lenderUid,
+                lenderName: deleted.lenderName,
+                borrowerUid: deleted.borrowerUid,
+                borrowerName: deleted.borrowerName,
+                amountPaise: deleted.amountPaise,
+                reason: deleted.reason,
+                date: deleted.date,
+                dueDate: deleted.dueDate,
+              },
+              currentUser.uid
+            )
+            .then(() => {
+              triggerHaptic('success');
+              onNotifySuccess(`Restored loan "${deleted.reason}"`);
+            })
+            .catch(() => onNotifyError('Could not restore loan.'));
+        });
+      } else {
+        onNotifySuccess('Private loan record deleted successfully.');
+      }
       setDeletingDue(null);
     } catch (err: any) {
       console.error('Error deleting personal due:', err);

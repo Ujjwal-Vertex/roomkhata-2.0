@@ -9,11 +9,13 @@ export const PRIMARY_CLOUD_ORIGIN =
 export const DEV_CLOUD_ORIGIN =
   'https://ais-dev-ukhzdnp7nxkjmgq6zwzil7-119083908224.asia-southeast1.run.app';
 
+export const DEFAULT_PUBLIC_SERVER_ORIGIN = 'https://roomkhata-euum.onrender.com';
+
 const KNOWN_CLOUD_ORIGINS = [PRIMARY_CLOUD_ORIGIN, DEV_CLOUD_ORIGIN];
 const REMOTE_SERVER_CACHE_KEY = 'rk_runtime_public_server_origin_v1';
 
 let cachedWorkingOriginPrefix: string | null = null;
-let runtimePublicServerOrigin: string = loadCachedPublicServerOrigin();
+let runtimePublicServerOrigin: string = loadCachedPublicServerOrigin() || DEFAULT_PUBLIC_SERVER_ORIGIN;
 
 export function normalizeBaseOrigin(raw?: string): string {
   if (!raw) return '';
@@ -73,14 +75,15 @@ function loadCachedPublicServerOrigin(): string {
 
 export function setRuntimePublicServerOrigin(raw?: string): void {
   const normalized = normalizeBaseOrigin(raw);
-  const safeOrigin = isPublicDeployedOrigin(normalized) ? normalized : '';
-  if (safeOrigin === runtimePublicServerOrigin) return;
-  runtimePublicServerOrigin = safeOrigin;
+  const customOrigin = isPublicDeployedOrigin(normalized) ? normalized : '';
+  const effectiveOrigin = customOrigin || DEFAULT_PUBLIC_SERVER_ORIGIN;
+  if (effectiveOrigin === runtimePublicServerOrigin) return;
+  runtimePublicServerOrigin = effectiveOrigin;
   cachedWorkingOriginPrefix = null;
   if (typeof window !== 'undefined') {
     try {
-      if (safeOrigin) {
-        localStorage.setItem(REMOTE_SERVER_CACHE_KEY, safeOrigin);
+      if (customOrigin) {
+        localStorage.setItem(REMOTE_SERVER_CACHE_KEY, customOrigin);
       } else {
         localStorage.removeItem(REMOTE_SERVER_CACHE_KEY);
       }

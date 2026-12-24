@@ -32,6 +32,10 @@ interface ThemeContextType {
   setDensity: (density: UiDensity) => void;
   fontScale: FontScale;
   setFontScale: (scale: FontScale) => void;
+  oledBlack: boolean;
+  setOledBlack: (enabled: boolean) => void;
+  accentOverride: string | null;
+  setAccentOverride: (hex: string | null) => void;
   dashboardPrefs: DashboardWidgetPrefs;
   setDashboardPrefs: (partial: Partial<DashboardWidgetPrefs>) => void;
   notificationPrefs: NotificationPrefs;
@@ -55,6 +59,10 @@ const ThemeContext = createContext<ThemeContextType>({
   setDensity: () => {},
   fontScale: initialPrefs.fontScale,
   setFontScale: () => {},
+  oledBlack: Boolean(initialPrefs.oledBlack),
+  setOledBlack: () => {},
+  accentOverride: initialPrefs.accentOverride ?? null,
+  setAccentOverride: () => {},
   dashboardPrefs: initialPrefs.dashboardPrefs,
   setDashboardPrefs: () => {},
   notificationPrefs: initialPrefs.notificationPrefs,
@@ -119,6 +127,16 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setPrefs((prev) => ({ ...prev, fontScale }));
   }, []);
 
+  const setOledBlack = useCallback((oledBlack: boolean) => {
+    triggerHaptic('selection');
+    setPrefs((prev) => ({ ...prev, oledBlack }));
+  }, []);
+
+  const setAccentOverride = useCallback((accentOverride: string | null) => {
+    triggerHaptic('selection');
+    setPrefs((prev) => ({ ...prev, accentOverride }));
+  }, []);
+
   const setDashboardPrefs = useCallback((partial: Partial<DashboardWidgetPrefs>) => {
     triggerHaptic('selection');
     setPrefs((prev) => ({
@@ -153,6 +171,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setDensity,
         fontScale: prefs.fontScale,
         setFontScale,
+        oledBlack: Boolean(prefs.oledBlack),
+        setOledBlack,
+        accentOverride: prefs.accentOverride ?? null,
+        setAccentOverride,
         dashboardPrefs: prefs.dashboardPrefs,
         setDashboardPrefs,
         notificationPrefs: prefs.notificationPrefs,

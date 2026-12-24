@@ -71,7 +71,7 @@ export function useSmartNotifications() {
   }, [myUid]);
 
   useEffect(() => {
-    if (!roomId) {
+    if (!myUid || !roomId) {
       setMessages([]);
       setNotices([]);
       return;
@@ -90,7 +90,7 @@ export function useSmartNotifications() {
       unsubMsg();
       unsubNotice();
     };
-  }, [roomId]);
+  }, [myUid, roomId]);
 
   const notifications = useMemo<SmartNotificationItem[]>(() => {
     if (!roomId || !myUid) return [];
@@ -258,6 +258,17 @@ export function useSmartNotifications() {
     notices,
   ]);
 
+  const unreadChatCount = useMemo(() => {
+    if (!roomId || !myUid) return 0;
+    return messages.filter((m) => {
+      if (m.senderUid === myUid || (m.seenBy || []).includes(myUid)) return false;
+      const tid = getMessageThreadId(m);
+      if (isAskSkyThreadId(tid)) return tid === getAskSkyThreadId(myUid);
+      if (tid.startsWith('dm_')) return tid.includes(myUid);
+      return true;
+    }).length;
+  }, [roomId, myUid, messages]);
+
   const readSet = useMemo(() => new Set(readIds), [readIds]);
   const unreadCount = useMemo(
     () => notifications.filter((n) => !readSet.has(n.id)).length,
@@ -287,6 +298,7 @@ export function useSmartNotifications() {
   return {
     notifications,
     unreadCount,
+    unreadChatCount,
     readSet,
     markAsRead,
     markAllAsRead,

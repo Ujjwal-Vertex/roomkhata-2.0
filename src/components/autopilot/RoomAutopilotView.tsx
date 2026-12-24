@@ -17,7 +17,11 @@ import {
   Trash2,
   Zap,
   ShoppingBag,
+  Info,
+  ShieldAlert,
 } from 'lucide-react';
+import { RoomInfoVaultSection } from './RoomInfoVaultSection';
+import { BudgetGuardSection } from './BudgetGuardSection';
 
 interface Props {
   onNotifySuccess: (msg: string) => void;
@@ -60,7 +64,7 @@ export const RoomAutopilotView: React.FC<Props> = ({
   const { roomId, members } = useRoom();
   const { isDark } = useTheme();
 
-  const [section, setSection] = useState<'bills' | 'duties'>('bills');
+  const [section, setSection] = useState<'bills' | 'duties' | 'info' | 'budgets'>('bills');
   const [bills, setBills] = useState<RecurringBill[]>([]);
   const [duties, setDuties] = useState<RoomDuty[]>([]);
   const [loggingId, setLoggingId] = useState<string | null>(null);
@@ -87,14 +91,18 @@ export const RoomAutopilotView: React.FC<Props> = ({
   }, [currentUser?.uid, members]);
 
   useEffect(() => {
-    if (!roomId) return;
+    if (!currentUser?.uid || !roomId) {
+      setBills([]);
+      setDuties([]);
+      return;
+    }
     const unsubBills = autopilotService.subscribeRecurringBills(roomId, setBills);
     const unsubDuties = autopilotService.subscribeDuties(roomId, setDuties);
     return () => {
       unsubBills();
       unsubDuties();
     };
-  }, [roomId]);
+  }, [currentUser?.uid, roomId]);
 
   const handleCreateBill = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -229,15 +237,15 @@ export const RoomAutopilotView: React.FC<Props> = ({
           </div>
           <div>
             <h2 className="text-base sm:text-lg font-extrabold tracking-tight">
-              Room Autopilot &amp; Duties
+              Room Autopilot &amp; Vault
             </h2>
             <p className="text-xs opacity-70">
-              Schedule recurring rent/WiFi bills &amp; rotate daily water/gas/cleaning turns fairly
+              Recurring bills, duty rotation, Wi-Fi/landlord info &amp; monthly budgets
             </p>
           </div>
         </div>
 
-        <div className="inline-flex p-1 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 self-start sm:self-auto">
+        <div className="flex items-center gap-1 p-1 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 self-start sm:self-auto overflow-x-auto no-scrollbar max-w-full">
           <button
             type="button"
             onClick={() => {
@@ -274,6 +282,38 @@ export const RoomAutopilotView: React.FC<Props> = ({
           >
             <RotateCw className="w-3.5 h-3.5" />
             <span>Duties ({duties.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('selection');
+              setSection('info');
+            }}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shrink-0 ${
+              section === 'info'
+                ? 'text-white shadow-sm'
+                : 'opacity-70 hover:opacity-100'
+            }`}
+            style={section === 'info' ? { background: 'var(--rk-gradient)' } : undefined}
+          >
+            <Info className="w-3.5 h-3.5" />
+            <span>Room Info</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('selection');
+              setSection('budgets');
+            }}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shrink-0 ${
+              section === 'budgets'
+                ? 'text-white shadow-sm'
+                : 'opacity-70 hover:opacity-100'
+            }`}
+            style={section === 'budgets' ? { background: 'var(--rk-gradient)' } : undefined}
+          >
+            <ShieldAlert className="w-3.5 h-3.5" />
+            <span>Budgets</span>
           </button>
         </div>
       </div>
@@ -624,6 +664,22 @@ export const RoomAutopilotView: React.FC<Props> = ({
             </div>
           )}
         </div>
+      )}
+
+      {/* SECTION 3: ROOM INFO VAULT */}
+      {section === 'info' && (
+        <RoomInfoVaultSection
+          onNotifySuccess={onNotifySuccess}
+          onNotifyError={onNotifyError}
+        />
+      )}
+
+      {/* SECTION 4: MONTHLY BUDGET GUARD */}
+      {section === 'budgets' && (
+        <BudgetGuardSection
+          onNotifySuccess={onNotifySuccess}
+          onNotifyError={onNotifyError}
+        />
       )}
     </div>
   );

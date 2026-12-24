@@ -78,6 +78,7 @@ import {
   MessageCircle,
   Loader2,
   Maximize2,
+  Minimize2,
   Paperclip,
   Pin,
   Pencil,
@@ -104,6 +105,7 @@ interface Props {
   onNavigateToTab?: (tab: string) => void;
   onOpenSkyCall?: (mode?: 'friend' | 'room') => void;
   onOpenMemoryVault?: () => void;
+  onImmersiveChange?: (immersive: boolean) => void;
   skyMemorySummary?: string;
   personalWalletSummary?: string;
 }
@@ -216,10 +218,10 @@ function renderInlineTokens(
           key={`${keyPrefix}-c-${i}`}
           className={`font-mono text-[12px] px-1.5 py-0.5 rounded-md ${
             isMe
-              ? 'bg-white/20 text-white'
+              ? 'bg-[#151126]/12 text-[#151126]'
               : isDark
-              ? 'bg-white/10 text-emerald-300'
-              : 'bg-slate-900/[0.06] text-[#143D2E]'
+              ? 'bg-white/10 text-[#F49A6A]'
+              : 'bg-slate-900/[0.06] text-[#35265E]'
           }`}
         >
           {part.slice(1, -1)}
@@ -232,10 +234,10 @@ function renderInlineTokens(
           key={`${keyPrefix}-m-${i}`}
           className={`font-bold px-1 py-0.2 rounded-md ${
             isMe
-              ? 'bg-white/22 text-white'
+              ? 'bg-[#4B3A82]/16 text-[#2E2158]'
               : isDark
-              ? 'bg-[#007AFF]/25 text-sky-300'
-              : 'bg-[#007AFF]/12 text-[#0066DD]'
+              ? 'bg-[#7A61B8]/25 text-[#D7CEEE]'
+              : 'bg-[#6C52B4]/12 text-[#4B3A82]'
           }`}
         >
           {part}
@@ -287,7 +289,7 @@ const RichMessageText: React.FC<{
             <div key={`ul-${idx}`} className="flex items-start gap-2 pl-0.5">
               <span
                 className={`mt-2 w-1.5 h-1.5 rounded-full shrink-0 ${
-                  isMe ? 'bg-white/85' : isDark ? 'bg-sky-400' : 'bg-[#0A84FF]'
+                  isMe ? 'bg-[#3A2D6E]' : isDark ? 'bg-[#F49A6A]' : 'bg-[#6C52B4]'
                 }`}
               />
               <span className="flex-1 min-w-0">
@@ -303,7 +305,7 @@ const RichMessageText: React.FC<{
             <div key={`ol-${idx}`} className="flex items-start gap-1.5 pl-0.5">
               <span
                 className={`font-mono text-[12px] font-bold mt-[2px] shrink-0 tabular-nums ${
-                  isMe ? 'text-white/90' : isDark ? 'text-sky-400' : 'text-[#0A84FF]'
+                  isMe ? 'text-[#3A2D6E]' : isDark ? 'text-[#F49A6A]' : 'text-[#6C52B4]'
                 }`}
               >
                 {numMatch[1]}
@@ -459,10 +461,10 @@ const VoiceBubblePlayer: React.FC<{
         aria-label={isPlaying ? 'Pause voice note' : 'Play voice note'}
         className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-transform active:scale-95 cursor-pointer ${
           isMe
-            ? 'bg-white/25 hover:bg-white/35 text-white'
+            ? 'bg-[#2E2158]/85 hover:bg-[#2E2158] text-white'
             : isDark
-            ? 'bg-[#007AFF]/25 hover:bg-[#007AFF]/35 text-sky-300'
-            : 'bg-[#007AFF] hover:bg-[#0066DD] text-white shadow-xs'
+            ? 'bg-[#4B3A82] hover:bg-[#5A469B] text-white'
+            : 'bg-[#6C52B4] hover:bg-[#5A42A0] text-white shadow-xs'
         }`}
       >
         {isLoading ? (
@@ -490,12 +492,14 @@ const VoiceBubblePlayer: React.FC<{
                 className={`flex-1 rounded-full transition-colors duration-150 ${
                   active
                     ? isMe
-                      ? 'bg-white'
-                      : 'bg-[#007AFF]'
+                      ? 'bg-[#2E2158]'
+                      : isDark
+                      ? 'bg-[#F49A6A]'
+                      : 'bg-[#6C52B4]'
                     : isMe
-                    ? 'bg-white/35'
+                    ? 'bg-[#2E2158]/28'
                     : isDark
-                    ? 'bg-white/20'
+                    ? 'bg-[#161324]/25'
                     : 'bg-slate-400/45'
                 }`}
               />
@@ -504,7 +508,7 @@ const VoiceBubblePlayer: React.FC<{
         </div>
 
         <div className="flex items-center justify-between text-[10px] font-mono tabular-nums">
-          <span className={isMe ? 'text-white/85' : 'text-slate-500 dark:text-slate-400'}>
+          <span className={isMe ? 'text-[#2E2158]/80' : 'text-[#5A5270]'}>
             {isPlaying || currentTime > 0
               ? formatDuration(currentTime)
               : formatDuration(duration)}
@@ -517,9 +521,9 @@ const VoiceBubblePlayer: React.FC<{
             }}
             className={`px-1.5 py-0.2 rounded-md font-bold cursor-pointer transition-colors ${
               isMe
-                ? 'bg-white/20 hover:bg-white/30 text-white'
+                ? 'bg-[#2E2158]/15 hover:bg-[#2E2158]/25 text-[#151126]'
                 : isDark
-                ? 'bg-white/10 hover:bg-white/15 text-slate-200'
+                ? 'bg-[#161324]/10 hover:bg-[#161324]/18 text-[#161324]'
                 : 'bg-slate-900/8 hover:bg-slate-900/12 text-slate-700'
             }`}
           >
@@ -735,6 +739,7 @@ export const MessengerView: React.FC<Props> = ({
   onNavigateToTab,
   onOpenSkyCall,
   onOpenMemoryVault,
+  onImmersiveChange,
   skyMemorySummary,
   personalWalletSummary,
 }) => {
@@ -778,8 +783,55 @@ export const MessengerView: React.FC<Props> = ({
   // Navigation & Sidebar Filtering
   const [activeThreadId, setActiveThreadId] = useState<string>(ROOM_THREAD_ID);
   const [mobileScreen, setMobileScreen] = useState<'list' | 'chat'>('list');
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [sidebarFilter, setSidebarFilter] = useState<SidebarFilter>('all');
   const [sidebarSearch, setSidebarSearch] = useState('');
+
+  const [isBelowMd, setIsBelowMd] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : true
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const sync = () => setIsBelowMd(mq.matches);
+    sync();
+    if (mq.addEventListener) {
+      mq.addEventListener('change', sync);
+      return () => mq.removeEventListener('change', sync);
+    }
+    mq.addListener(sync);
+    return () => mq.removeListener(sync);
+  }, []);
+
+  const isImmersive = isFullscreen || (mobileScreen === 'chat' && isBelowMd);
+
+  useEffect(() => {
+    onImmersiveChange?.(isImmersive);
+    if (isImmersive) {
+      document.body.setAttribute('data-rk-immersive-chat', 'true');
+    } else {
+      document.body.removeAttribute('data-rk-immersive-chat');
+    }
+    return () => {
+      document.body.removeAttribute('data-rk-immersive-chat');
+      onImmersiveChange?.(false);
+    };
+  }, [isImmersive, onImmersiveChange]);
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsFullscreen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isFullscreen]);
 
   // Composer State
   const [textInput, setTextInput] = useState('');
@@ -2568,48 +2620,104 @@ export const MessengerView: React.FC<Props> = ({
     <div
       onDragOver={(e) => e.preventDefault()}
       onDrop={handleDropFile}
-      className={`w-full h-full min-h-0 flex-1 rounded-[24px] sm:rounded-[28px] overflow-hidden border backdrop-blur-2xl transition-colors grid grid-cols-1 md:grid-cols-[290px_1fr] lg:grid-cols-[335px_1fr] xl:grid-cols-[360px_1fr] ${
+      className={`rk-msg-shell ${
+        isImmersive
+          ? 'w-full h-full min-h-0 flex-1 rounded-none border-0'
+          : 'w-full h-full min-h-0 flex-1 rounded-[24px] sm:rounded-[28px] border'
+      } overflow-hidden transition-colors grid grid-cols-1 grid-rows-[minmax(0,1fr)] md:grid-cols-[310px_1fr] lg:grid-cols-[345px_1fr] xl:grid-cols-[372px_1fr] ${
         isDark
-          ? 'bg-[#091324]/92 border-sky-400/20 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.68)]'
-          : 'bg-white/82 border-sky-200/80 shadow-[0_24px_60px_-20px_rgba(37,99,235,0.14)]'
+          ? 'border-white/[0.1] shadow-[0_28px_72px_-24px_rgba(0,0,0,0.82)]'
+          : 'border-[#231844]/10 shadow-[0_24px_60px_-20px_rgba(53,38,94,0.16)]'
       }`}
     >
       {/* =====================================================================
-          LEFT SIDEBAR: Segmented Tabs (All | Unread | Mentions) + Threads
+          LEFT SIDEBAR: Messages Header + Filter Bar + Status + Hairline Threads
          ===================================================================== */}
       <aside
-        className={`flex flex-col h-full min-h-0 overflow-hidden border-r ${
+        className={`rk-msg-sidebar flex flex-col h-full min-h-0 overflow-hidden md:border-r ${
           mobileScreen === 'list' ? 'flex' : 'hidden md:flex'
         } ${
           isDark
-            ? 'bg-[#0D192E]/75 border-white/[0.08]'
-            : 'bg-slate-100/70 border-sky-200/60'
+            ? 'md:border-white/[0.08]'
+            : 'md:border-[#231844]/[0.08]'
         }`}
       >
-        {/* Top Segmented Filter Tabs */}
-        <div className="p-3.5 pb-2.5 shrink-0 space-y-2.5">
+        {/* Clean Atmospheric "Messages" Header */}
+        <div className="px-4 pt-3.5 pb-2.5 shrink-0 space-y-3 border-b border-black/[0.06] dark:border-white/[0.07]">
+          <div className="flex items-center justify-between gap-2">
+            <h2
+              className={`text-[18px] font-extrabold tracking-tight ${
+                isDark ? 'text-[#F6F3FA]' : 'text-[#171426]'
+              }`}
+            >
+              Messages
+            </h2>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                setIsAddStoryOpen(true);
+              }}
+              className={`h-8 px-2.5 rounded-full text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors ${
+                isDark
+                  ? 'bg-white/[0.08] hover:bg-white/[0.14] text-[#F49A6A]'
+                  : 'bg-[#6C52B4]/10 hover:bg-[#6C52B4]/16 text-[#5B43A0]'
+              }`}
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Status</span>
+            </button>
+          </div>
+
+          {/* Search Pill */}
           <div
-            className={`grid grid-cols-3 p-1 rounded-2xl text-xs font-semibold ${
-              isDark ? 'bg-white/[0.06]' : 'bg-slate-200/75'
+            className={`h-9.5 px-3.5 rounded-full flex items-center gap-2 transition-colors ${
+              isDark
+                ? 'bg-white/[0.08] text-[#F6F3FA] focus-within:bg-white/[0.12]'
+                : 'bg-white/90 text-[#171426] border border-[#231844]/10 focus-within:border-[#6C52B4]/40'
             }`}
           >
+            <Search className="w-3.5 h-3.5 opacity-60 shrink-0" />
+            <input
+              type="text"
+              value={sidebarSearch}
+              onChange={(e) => setSidebarSearch(e.target.value)}
+              placeholder="Search chats..."
+              className="w-full bg-transparent text-xs focus:outline-none placeholder:opacity-55"
+            />
+            {sidebarSearch && (
+              <button
+                type="button"
+                onClick={() => setSidebarSearch('')}
+                className="opacity-60 hover:opacity-100 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* Clean Interactive Filter Tabs (No outer boxed card) */}
+          <div className="flex items-center gap-5 text-xs font-semibold">
             <button
               type="button"
               onClick={() => {
                 triggerHaptic('selection');
                 setSidebarFilter('all');
               }}
-              className={`h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer whitespace-nowrap ${
+              className={`pb-1.5 relative transition-colors cursor-pointer whitespace-nowrap ${
                 sidebarFilter === 'all'
                   ? isDark
-                    ? 'bg-white/15 text-white shadow-sm'
-                    : 'bg-white text-slate-900 shadow-sm'
+                    ? 'text-[#F6F3FA]'
+                    : 'text-[#171426]'
                   : isDark
-                  ? 'text-slate-400 hover:text-slate-200'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'text-white/45 hover:text-white/80'
+                  : 'text-[#171426]/45 hover:text-[#171426]/80'
               }`}
             >
-              All
+              <span>All</span>
+              {sidebarFilter === 'all' && (
+                <span className="absolute bottom-0 inset-x-0 h-[2px] rounded-full bg-[#F49A6A]" />
+              )}
             </button>
 
             <button
@@ -2618,17 +2726,20 @@ export const MessengerView: React.FC<Props> = ({
                 triggerHaptic('selection');
                 setSidebarFilter('unread');
               }}
-              className={`h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer whitespace-nowrap ${
+              className={`pb-1.5 relative transition-colors cursor-pointer whitespace-nowrap ${
                 sidebarFilter === 'unread'
                   ? isDark
-                    ? 'bg-white/15 text-white shadow-sm'
-                    : 'bg-white text-slate-900 shadow-sm'
+                    ? 'text-[#F6F3FA]'
+                    : 'text-[#171426]'
                   : isDark
-                  ? 'text-slate-400 hover:text-slate-200'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'text-white/45 hover:text-white/80'
+                  : 'text-[#171426]/45 hover:text-[#171426]/80'
               }`}
             >
-              Unread
+              <span>Unread</span>
+              {sidebarFilter === 'unread' && (
+                <span className="absolute bottom-0 inset-x-0 h-[2px] rounded-full bg-[#F49A6A]" />
+              )}
             </button>
 
             <button
@@ -2637,76 +2748,33 @@ export const MessengerView: React.FC<Props> = ({
                 triggerHaptic('selection');
                 setSidebarFilter('mentions');
               }}
-              className={`h-9 rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+              className={`pb-1.5 relative flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                 sidebarFilter === 'mentions'
                   ? isDark
-                    ? 'bg-white/15 text-white shadow-sm'
-                    : 'bg-white text-slate-900 shadow-sm'
+                    ? 'text-[#F6F3FA]'
+                    : 'text-[#171426]'
                   : isDark
-                  ? 'text-slate-400 hover:text-slate-200'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'text-white/45 hover:text-white/80'
+                  : 'text-[#171426]/45 hover:text-[#171426]/80'
               }`}
             >
               <span>Mentions</span>
               {totalUnreadMentions > 0 && (
-                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#FF3B30] text-white text-[10px] font-bold flex items-center justify-center shadow-xs">
+                <span className="min-w-[16px] h-[16px] px-1 rounded-full bg-[#F49A6A] text-[#161324] text-[10px] font-bold flex items-center justify-center tabular-nums">
                   {totalUnreadMentions > 99 ? '99+' : totalUnreadMentions}
                 </span>
               )}
+              {sidebarFilter === 'mentions' && (
+                <span className="absolute bottom-0 inset-x-0 h-[2px] rounded-full bg-[#F49A6A]" />
+              )}
             </button>
           </div>
+        </div>
 
-          {/* Quick Thread Search */}
-          <div
-            className={`h-9 px-3 rounded-xl flex items-center gap-2 border ${
-              isDark
-                ? 'bg-white/[0.04] border-white/[0.08] text-white'
-                : 'bg-white/75 border-slate-200/80 text-slate-900'
-            }`}
-          >
-            <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <input
-              type="text"
-              value={sidebarSearch}
-              onChange={(e) => setSidebarSearch(e.target.value)}
-              placeholder="Search chats..."
-              className="w-full bg-transparent text-xs focus:outline-none placeholder:text-slate-400"
-            />
-            {sidebarSearch && (
-              <button
-                type="button"
-                onClick={() => setSidebarSearch('')}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          {/* WhatsApp-Style Status / Stories Bar inside Messenger */}
-          <div
-            className={`rounded-2xl p-2.5 border ${
-              isDark
-                ? 'bg-white/[0.04] border-white/[0.08]'
-                : 'bg-white/70 border-slate-200/75'
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                <Camera className="w-3 h-3 text-[#34C782]" />
-                <span>Status · 24h</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic('light');
-                  setIsAddStoryOpen(true);
-                }}
-                className="text-[11px] font-bold text-[#007AFF] hover:underline flex items-center gap-0.5 cursor-pointer"
-              >
-                <Plus className="w-3 h-3" />
-                <span>Add Status</span>
-              </button>
+        {/* Clean Unboxed Status Avatar Strip */}
+        <div className="px-4 py-2.5 shrink-0 border-b border-black/[0.05] dark:border-white/[0.06]">
+            <div className="hidden">
+              <span>Status · 24h</span>
             </div>
 
             <div className="flex items-center gap-3 overflow-x-auto pb-0.5 no-scrollbar">
@@ -2850,11 +2918,10 @@ export const MessengerView: React.FC<Props> = ({
                 </div>
               </div>
             )}
-          </div>
         </div>
 
-        {/* Conversations List */}
-        <div className="flex-1 overflow-y-auto px-2.5 pb-3 space-y-1 no-scrollbar">
+        {/* Conversations List — Clean hairline rows matching reference UI */}
+        <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-black/[0.05] dark:divide-white/[0.07] no-scrollbar">
           {filteredThreads.length === 0 ? (
             <div className="py-12 px-4 text-center space-y-1.5">
               <p className="text-xs font-bold text-slate-500 dark:text-slate-300">
@@ -2898,14 +2965,14 @@ export const MessengerView: React.FC<Props> = ({
                   key={thread.id}
                   type="button"
                   onClick={() => handleSelectThread(thread.id)}
-                  className={`w-full px-3 py-2.5 rounded-2xl flex items-center gap-3 text-left transition-all cursor-pointer min-h-[60px] ${
+                  className={`w-full px-4 py-3 flex items-center gap-3.5 text-left transition-colors cursor-pointer min-h-[68px] ${
                     isSelected
                       ? isDark
-                        ? 'bg-white/[0.12] border border-white/15 shadow-lg'
-                        : 'bg-white shadow-[0_10px_28px_-8px_rgba(15,23,42,0.12)] border border-white'
+                        ? 'bg-white/[0.09]'
+                        : 'bg-[#6C52B4]/[0.09]'
                       : isDark
-                      ? 'hover:bg-white/[0.06] border border-transparent'
-                      : 'hover:bg-white/55 border border-transparent'
+                      ? 'hover:bg-white/[0.05]'
+                      : 'hover:bg-[#6C52B4]/[0.04]'
                   }`}
                 >
                   {/* Circular Avatar + Live Online Dot */}
@@ -2958,26 +3025,28 @@ export const MessengerView: React.FC<Props> = ({
                         {thread.title}
                       </span>
                       {thread.kind === 'ai' ? (
-                        <span className="text-[10px] font-bold text-[#0A84FF] shrink-0">
+                        <span className="text-[10.5px] font-bold text-[#F49A6A] shrink-0">
                           AI
                         </span>
                       ) : (
                         thread.lastMsg && (
-                          <span className="text-[10px] text-slate-400 shrink-0 tabular-nums">
+                          <span className="text-[11px] opacity-55 shrink-0 tabular-nums">
                             {formatChatTime(thread.lastMsg.createdAt)}
                           </span>
                         )
                       )}
                     </div>
                     <p
-                      className={`text-[11.5px] truncate mt-0.5 ${
+                      className={`text-[12px] truncate mt-0.5 ${
                         isPeerTyping
-                          ? 'text-[#007AFF] font-semibold'
+                          ? 'text-[#F49A6A] font-semibold'
                           : thread.kind === 'ai' && !thread.lastMsg
-                          ? 'text-[#0A84FF] font-medium'
+                          ? isDark
+                            ? 'text-[#CBC2EA]'
+                            : 'text-[#6C52B4]'
                           : isDark
-                          ? 'text-slate-400'
-                          : 'text-slate-500'
+                          ? 'text-white/55'
+                          : 'text-[#171426]/60'
                       }`}
                     >
                       {thread.kind === 'ai' && !thread.lastMsg
@@ -2986,16 +3055,22 @@ export const MessengerView: React.FC<Props> = ({
                     </p>
                   </div>
 
-                  {/* Unread / Mention Badges (matching reference pills) */}
+                  {/* Unread / Mention Badges */}
                   <div className="flex items-center gap-1 shrink-0">
                     {thread.mentionCount > 0 && (
-                      <span className="h-[22px] px-2 rounded-full bg-[#0A84FF] text-white text-[11px] font-bold flex items-center justify-center gap-0.5 shadow-xs">
+                      <span className="h-[21px] px-1.5 rounded-full bg-[#F49A6A] text-[#161324] text-[10.5px] font-bold flex items-center justify-center gap-0.5 tabular-nums">
                         <span>@</span>
                         <span>{thread.mentionCount}</span>
                       </span>
                     )}
                     {thread.unreadCount > 0 && thread.mentionCount === 0 && (
-                      <span className="min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#FF3B30] text-white text-[11px] font-bold flex items-center justify-center shadow-xs">
+                      <span
+                        className={`min-w-[21px] h-[21px] px-1.5 rounded-full text-[10.5px] font-bold flex items-center justify-center tabular-nums ${
+                          isDark
+                            ? 'bg-white/[0.14] text-[#F6F3FA]'
+                            : 'bg-[#6C52B4] text-white'
+                        }`}
+                      >
                         {thread.unreadCount > 99 ? '99+' : thread.unreadCount}
                       </span>
                     )}
@@ -3016,17 +3091,13 @@ export const MessengerView: React.FC<Props> = ({
         onPointerMove={handleChatPanePointerMove}
         onPointerUp={handleChatPanePointerEnd}
         onPointerCancel={handleChatPanePointerEnd}
-        className={`relative flex flex-col h-full min-h-0 overflow-hidden will-change-transform ${
+        className={`rk-msg-chat-bg relative flex flex-col h-full min-h-0 overflow-hidden will-change-transform ${
           mobileScreen === 'chat' ? 'flex rk-slide-right-144 md:animate-none' : 'hidden md:flex'
-        } ${isDark ? 'bg-[#081120]/55' : 'bg-white/60'}`}
+        }`}
       >
-        {/* 1. Chat Header Bar */}
+        {/* 1. Curved Atmospheric Chat Header Bar */}
         <header
-          className={`px-3.5 sm:px-5 py-3 border-b flex items-center justify-between gap-2 shrink-0 ${
-            isDark
-              ? 'border-white/[0.08] bg-white/[0.02]'
-              : 'border-slate-200/75 bg-white/60'
-          }`}
+          className="rk-msg-header px-3.5 sm:px-5 pt-[max(0.75rem,env(safe-area-inset-top))] md:pt-3 pb-3 flex items-center justify-between gap-2 shrink-0 backdrop-blur-xl"
         >
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             {/* Mobile Back to Thread List Button */}
@@ -3121,9 +3192,9 @@ export const MessengerView: React.FC<Props> = ({
 
           {/* Right Header Actions: Ask Sky Speed/Think Switcher, Pinned, Media Vault, Quick Poll, Search */}
           <div className="flex items-center gap-1 shrink-0">
-            {/* Ask Sky Fast vs Deep Think Toggle */}
+            {/* Ask Sky Fast vs Deep Think Toggle (inline on sm+, compact sub-bar on narrow phones) */}
             <div
-              className={`flex items-center p-0.5 rounded-xl border text-[10.5px] font-bold mr-0.5 ${
+              className={`hidden sm:flex items-center p-0.5 rounded-xl border text-[10.5px] font-bold mr-0.5 ${
                 isDark
                   ? 'bg-white/[0.04] border-white/[0.08]'
                   : 'bg-slate-100 border-slate-200/80'
@@ -3138,12 +3209,16 @@ export const MessengerView: React.FC<Props> = ({
                 }}
                 className={`px-2 py-1 rounded-lg flex items-center gap-1 cursor-pointer transition-colors ${
                   askSkyMode === 'fast'
-                    ? 'bg-[#0A84FF] text-white shadow-2xs'
-                    : 'text-slate-500 dark:text-slate-300'
+                    ? isDark
+                      ? 'bg-[#F49A6A] text-[#161324] shadow-2xs'
+                      : 'bg-[#6C52B4] text-white shadow-2xs'
+                    : isDark
+                    ? 'text-slate-300'
+                    : 'text-[#35265E]/75'
                 }`}
               >
                 <Zap className="w-3 h-3" />
-                <span className="hidden xs:inline">Fast</span>
+                <span>Fast</span>
               </button>
               <button
                 type="button"
@@ -3153,12 +3228,16 @@ export const MessengerView: React.FC<Props> = ({
                 }}
                 className={`px-2 py-1 rounded-lg flex items-center gap-1 cursor-pointer transition-colors ${
                   askSkyMode === 'deep'
-                    ? 'bg-emerald-600 text-white shadow-2xs'
-                    : 'text-slate-500 dark:text-slate-300'
+                    ? isDark
+                      ? 'bg-[#F49A6A] text-[#161324] shadow-2xs'
+                      : 'bg-[#6C52B4] text-white shadow-2xs'
+                    : isDark
+                    ? 'text-slate-300'
+                    : 'text-[#35265E]/75'
                 }`}
               >
                 <Brain className="w-3 h-3" />
-                <span className="hidden xs:inline">Think</span>
+                <span>Think</span>
               </button>
               <button
                 type="button"
@@ -3169,12 +3248,16 @@ export const MessengerView: React.FC<Props> = ({
                 title="AI Voice Message Replies"
                 className={`px-2 py-1 rounded-lg flex items-center gap-1 cursor-pointer transition-colors ${
                   askSkyVoiceReply
-                    ? 'bg-sky-500 text-white shadow-2xs'
-                    : 'text-slate-500 dark:text-slate-300'
+                    ? isDark
+                      ? 'bg-[#F49A6A] text-[#161324] shadow-2xs'
+                      : 'bg-[#6C52B4] text-white shadow-2xs'
+                    : isDark
+                    ? 'text-slate-300'
+                    : 'text-[#35265E]/75'
                 }`}
               >
                 <Volume2 className="w-3 h-3" />
-                <span className="hidden sm:inline">Voice</span>
+                <span className="hidden md:inline">Voice</span>
               </button>
             </div>
             {onOpenSkyCall && (
@@ -3185,12 +3268,32 @@ export const MessengerView: React.FC<Props> = ({
                   onOpenSkyCall(activeThread?.kind === 'ai' ? 'friend' : 'room');
                 }}
                 title="Voice-to-Voice Call with Sky AI"
-                className="h-9 px-2.5 rounded-xl bg-gradient-to-r from-[#0A84FF] to-emerald-500 text-white text-[11px] font-bold flex items-center gap-1.5 shadow-sm hover:brightness-105 cursor-pointer shrink-0"
+                className="h-9 px-3 rounded-xl text-white text-[11px] font-bold flex items-center gap-1.5 shadow-sm hover:brightness-110 active:scale-95 transition-all cursor-pointer shrink-0"
+                style={{ background: 'var(--rk-gradient)' }}
               >
                 <PhoneCall className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Call Sky</span>
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('selection');
+                setIsFullscreen((v) => !v);
+              }}
+              title={isFullscreen ? 'Exit Full Screen' : 'Full Screen Chat'}
+              aria-label={isFullscreen ? 'Exit full screen chat' : 'Open full screen chat'}
+              className={`hidden md:flex w-9 h-9 rounded-xl items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                isFullscreen
+                  ? 'text-white'
+                  : isDark
+                  ? 'hover:bg-white/[0.08] text-slate-300'
+                  : 'hover:bg-slate-100 text-slate-600'
+              }`}
+              style={isFullscreen ? { background: 'var(--rk-pill-active-bg)', color: 'var(--rk-pill-active-text)' } : undefined}
+            >
+              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            </button>
             {onOpenMemoryVault && (
               <button
                 type="button"
@@ -3279,7 +3382,9 @@ export const MessengerView: React.FC<Props> = ({
               }}
               aria-label="Create live poll"
               title="Create Poll"
-              className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
+              className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl items-center justify-center transition-colors cursor-pointer ${
+                activeThread?.kind === 'ai' ? 'hidden sm:flex' : 'flex'
+              } ${
                 isDark
                   ? 'hover:bg-white/[0.08] text-slate-300 hover:text-white'
                   : 'hover:bg-slate-200/70 text-slate-600 hover:text-slate-900'
@@ -3296,7 +3401,9 @@ export const MessengerView: React.FC<Props> = ({
               }}
               aria-label="Open shared media and files"
               title="Media & Files Vault"
-              className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
+              className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl items-center justify-center transition-colors cursor-pointer ${
+                activeThread?.kind === 'ai' ? 'hidden sm:flex' : 'flex'
+              } ${
                 isDark
                   ? 'hover:bg-white/[0.08] text-slate-300 hover:text-white'
                   : 'hover:bg-slate-200/70 text-slate-600 hover:text-slate-900'
@@ -3314,7 +3421,7 @@ export const MessengerView: React.FC<Props> = ({
               }}
               aria-label="Search in conversation"
               title="Search messages"
-              className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
+              className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
                 isSearchOpen
                   ? 'bg-[#007AFF]/15 text-[#007AFF]'
                   : isDark
@@ -3326,6 +3433,83 @@ export const MessengerView: React.FC<Props> = ({
             </button>
           </div>
         </header>
+
+        {/* Compact Mobile Sub-Bar for AI Mode (prevents header crowding on 320px–639px screens) */}
+        {activeThread?.kind === 'ai' && (
+          <div
+            className={`sm:hidden px-3 py-1.5 border-b flex items-center justify-between gap-2 shrink-0 ${
+              isDark
+                ? 'border-white/[0.07] bg-white/[0.02]'
+                : 'border-[var(--rk-border)] bg-white/70'
+            }`}
+          >
+            <div
+              className={`flex items-center flex-1 p-0.5 rounded-xl border text-[11px] font-bold ${
+                isDark
+                  ? 'bg-white/[0.04] border-white/[0.08]'
+                  : 'bg-slate-100 border-slate-200/80'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('selection');
+                  setAskSkyMode('fast');
+                }}
+                className={`flex-1 min-h-[34px] px-2 rounded-lg flex items-center justify-center gap-1 cursor-pointer transition-colors ${
+                  askSkyMode === 'fast'
+                    ? isDark
+                      ? 'bg-[#F49A6A] text-[#161324] shadow-2xs'
+                      : 'bg-[#6C52B4] text-white shadow-2xs'
+                    : isDark
+                    ? 'text-slate-300'
+                    : 'text-[#35265E]/75'
+                }`}
+              >
+                <Zap className="w-3 h-3 shrink-0" />
+                <span>Fast</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('selection');
+                  setAskSkyMode('deep');
+                }}
+                className={`flex-1 min-h-[34px] px-2 rounded-lg flex items-center justify-center gap-1 cursor-pointer transition-colors ${
+                  askSkyMode === 'deep'
+                    ? isDark
+                      ? 'bg-[#F49A6A] text-[#161324] shadow-2xs'
+                      : 'bg-[#6C52B4] text-white shadow-2xs'
+                    : isDark
+                    ? 'text-slate-300'
+                    : 'text-[#35265E]/75'
+                }`}
+              >
+                <Brain className="w-3 h-3 shrink-0" />
+                <span>Think</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('selection');
+                  setAskSkyVoiceReply((prev) => !prev);
+                }}
+                className={`flex-1 min-h-[34px] px-2 rounded-lg flex items-center justify-center gap-1 cursor-pointer transition-colors ${
+                  askSkyVoiceReply
+                    ? isDark
+                      ? 'bg-[#F49A6A] text-[#161324] shadow-2xs'
+                      : 'bg-[#6C52B4] text-white shadow-2xs'
+                    : isDark
+                    ? 'text-slate-300'
+                    : 'text-[#35265E]/75'
+                }`}
+              >
+                <Volume2 className="w-3 h-3 shrink-0" />
+                <span>Voice</span>
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Pinned Messages Collapsible Strip */}
         {pinnedMessages.length > 0 && (
@@ -3430,7 +3614,9 @@ export const MessengerView: React.FC<Props> = ({
         <div
           ref={messagesContainerRef}
           onScroll={handleMessagesScroll}
-          className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 sm:px-6 py-4 space-y-2.5 no-scrollbar"
+          className={`flex-1 min-h-0 overflow-y-auto overscroll-contain px-[clamp(0.75rem,3vw,2rem)] py-4 space-y-2.5 no-scrollbar ${
+            activeThread?.kind === 'ai' ? 'lg:px-[max(2rem,calc(50%-28rem))]' : ''
+          }`}
           onClick={() => {
             if (activeActionMsgId) setActiveActionMsgId(null);
           }}
@@ -3620,22 +3806,20 @@ export const MessengerView: React.FC<Props> = ({
                             );
                           }
                         }}
-                        className={`rounded-[20px] px-4 py-2.5 transition-all relative overflow-hidden ${
+                        className={`px-4 py-2.5 transition-all relative overflow-hidden ${
                           isMe
-                            ? 'bg-gradient-to-b from-[#1794FF] to-[#0070F3] text-white shadow-[0_8px_20px_-6px_rgba(0,112,243,0.45),inset_0_1px_0_rgba(255,255,255,0.28)]'
+                            ? 'rk-msg-bubble-out'
                             : isAi
                             ? isDark
-                              ? 'bg-gradient-to-br from-[#0A84FF]/18 via-white/[0.08] to-emerald-500/15 backdrop-blur-xl border border-[#0A84FF]/35 text-slate-100 shadow-[0_6px_18px_-4px_rgba(10,132,255,0.25)]'
-                              : 'bg-gradient-to-br from-[#EAF4FF] via-white to-[#ECFDF5] backdrop-blur-xl border border-[#0A84FF]/30 text-slate-900 shadow-[0_6px_18px_-4px_rgba(10,132,255,0.14)]'
-                            : isDark
-                            ? 'bg-white/[0.09] backdrop-blur-xl border border-white/[0.1] text-slate-100 shadow-[0_4px_14px_-4px_rgba(0,0,0,0.4)]'
-                            : 'bg-[#E9ECEF]/95 backdrop-blur-xl text-slate-900 shadow-[0_4px_14px_-4px_rgba(15,23,42,0.08)] border border-white/80'
+                              ? 'rounded-[20px] rounded-bl-[6px] bg-gradient-to-br from-[#2B204A]/92 via-[#18132B]/92 to-[#1D1633]/92 backdrop-blur-xl border border-[#F49A6A]/28 text-[#F6F3FA] shadow-[0_8px_24px_-12px_rgba(0,0,0,0.6)]'
+                              : 'rounded-[20px] rounded-bl-[6px] bg-gradient-to-br from-[#FFF4ED] via-white to-[#F2ECFA] backdrop-blur-xl border border-[#6C52B4]/22 text-[#171426] shadow-[0_6px_18px_-10px_rgba(82,58,152,0.16)]'
+                            : 'rk-msg-bubble-in'
                         }`}
                       >
                       {isAi && (
                         <span
                           aria-hidden="true"
-                          className="absolute top-0 inset-x-4 h-[1.5px] bg-gradient-to-r from-transparent via-[#38BDF8]/70 to-transparent pointer-events-none"
+                          className="absolute top-0 inset-x-4 h-[1.5px] bg-gradient-to-r from-transparent via-[#F49A6A]/75 to-transparent pointer-events-none"
                         />
                       )}
                       {/* Reply Quote Inside Bubble */}
@@ -3647,11 +3831,11 @@ export const MessengerView: React.FC<Props> = ({
                             scrollToMessage(msg.replyTo!.messageId);
                           }}
                           className={`w-full text-left mb-2 px-2.5 py-1.5 rounded-xl border-l-2 text-xs cursor-pointer ${
-                            isMe
-                              ? 'bg-black/15 border-white/75 text-white/95'
-                              : isDark
-                              ? 'bg-white/[0.06] border-[#007AFF] text-slate-200'
-                              : 'bg-white/85 border-[#007AFF] text-slate-700'
+                            isAi && isDark
+                              ? 'bg-white/[0.08] border-[#F49A6A] text-[#F6F3FA]'
+                              : isMe
+                              ? 'bg-[#2E2158]/10 border-[#4B3A82] text-[#151126]'
+                              : 'bg-[#6C52B4]/8 border-[#6C52B4] text-[#28213D]'
                           }`}
                         >
                           <p className="font-bold text-[10.5px] opacity-90 truncate">
@@ -3788,10 +3972,8 @@ export const MessengerView: React.FC<Props> = ({
                                 disabled={Boolean(askSkyStreaming?.active)}
                                 className={`inline-flex items-center gap-1 text-[10.5px] font-semibold px-2 py-0.5 rounded-lg transition-colors cursor-pointer disabled:opacity-50 ${
                                   isMe
-                                    ? 'bg-white/15 hover:bg-white/25 text-white'
-                                    : isDark
-                                    ? 'bg-[#0A84FF]/15 hover:bg-[#0A84FF]/25 text-[#66B2FF]'
-                                    : 'bg-[#0A84FF]/10 hover:bg-[#0A84FF]/20 text-[#0070F3]'
+                                    ? 'bg-[#2E2158]/14 hover:bg-[#2E2158]/22 text-[#1E163D]'
+                                    : 'bg-[#6C52B4]/12 hover:bg-[#6C52B4]/20 text-[#4B3A82]'
                                 }`}
                               >
                                 <Sparkles className="w-3 h-3" />
@@ -3808,19 +3990,15 @@ export const MessengerView: React.FC<Props> = ({
                           <div
                             className={`flex items-center gap-3 p-2.5 rounded-2xl min-w-[215px] sm:min-w-[260px] ${
                               isMe
-                                ? 'bg-black/15 border border-white/15'
-                                : isDark
-                                ? 'bg-white/[0.06] border border-white/10'
-                                : 'bg-white/85 border border-slate-200/80'
+                                ? 'bg-[#2E2158]/10 border border-[#2E2158]/12'
+                                : 'bg-[#6C52B4]/[0.07] border border-[#6C52B4]/15'
                             }`}
                           >
                             <div
                               className={`w-10 h-10 rounded-xl flex flex-col items-center justify-center shrink-0 font-extrabold text-[9.5px] ${
                                 isMe
-                                  ? 'bg-white/20 text-white'
-                                  : isDark
-                                  ? 'bg-[#007AFF]/20 text-sky-300'
-                                  : 'bg-[#007AFF]/10 text-[#0070F3]'
+                                  ? 'bg-[#2E2158]/15 text-[#2E2158]'
+                                  : 'bg-[#6C52B4]/15 text-[#4B3A82]'
                               }`}
                             >
                               <FileText className="w-4 h-4 mb-0.5" />
@@ -3831,13 +4009,7 @@ export const MessengerView: React.FC<Props> = ({
                               <p className="text-xs font-bold truncate">
                                 {msg.fileName || 'Document'}
                               </p>
-                              <p
-                                className={`text-[10.5px] font-mono ${
-                                  isMe
-                                    ? 'text-white/75'
-                                    : 'text-slate-500 dark:text-slate-400'
-                                }`}
-                              >
+                              <p className="text-[10.5px] font-mono text-[#52496B]">
                                 {formatBytes(msg.fileSize || 0)}
                               </p>
                             </div>
@@ -3852,10 +4024,8 @@ export const MessengerView: React.FC<Props> = ({
                               aria-label="Download file"
                               className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-95 ${
                                 isMe
-                                  ? 'bg-white/20 hover:bg-white/30 text-white'
-                                  : isDark
-                                  ? 'bg-white/10 hover:bg-white/15 text-sky-300'
-                                  : 'bg-slate-100 hover:bg-slate-200 text-[#0070F3]'
+                                  ? 'bg-[#2E2158]/16 hover:bg-[#2E2158]/24 text-[#1E163D]'
+                                  : 'bg-[#6C52B4]/15 hover:bg-[#6C52B4]/22 text-[#4B3A82]'
                               }`}
                             >
                               {isDownloadingId === msg.id ? (
@@ -3882,7 +4052,7 @@ export const MessengerView: React.FC<Props> = ({
                           <div className="flex items-start gap-2">
                             <BarChart3
                               className={`w-4 h-4 mt-0.5 shrink-0 ${
-                                isMe ? 'text-white' : 'text-[#007AFF]'
+                                isMe ? 'text-[#2E2158]' : 'text-[#6C52B4]'
                               }`}
                             />
                             <p className="text-[13.5px] font-bold leading-snug">
@@ -3913,29 +4083,21 @@ export const MessengerView: React.FC<Props> = ({
                                     handleVotePoll(msg.id, opt.id);
                                   }}
                                   className={`relative w-full text-left px-3 py-2 rounded-xl overflow-hidden border transition-all cursor-pointer ${
-                                    isMe
-                                      ? votedByMe
-                                        ? 'border-white/75 bg-white/20'
-                                        : 'border-white/25 bg-black/15 hover:bg-black/20'
-                                      : votedByMe
-                                      ? 'border-[#007AFF] bg-[#007AFF]/10'
-                                      : isDark
-                                      ? 'border-white/12 bg-white/[0.04] hover:bg-white/[0.08]'
-                                      : 'border-slate-300/80 bg-white/80 hover:bg-white'
+                                    votedByMe
+                                      ? 'border-[#4B3A82] bg-[#6C52B4]/16'
+                                      : 'border-[#2E2158]/16 bg-[#2E2158]/[0.05] hover:bg-[#2E2158]/[0.1]'
                                   }`}
                                 >
                                   <div
                                     style={{ width: `${pct}%` }}
-                                    className={`absolute inset-y-0 left-0 transition-all duration-300 ${
-                                      isMe ? 'bg-white/20' : 'bg-[#007AFF]/18'
-                                    }`}
+                                    className="absolute inset-y-0 left-0 transition-all duration-300 bg-[#6C52B4]/22"
                                   />
                                   <div className="relative flex items-center justify-between gap-2 text-xs">
                                     <span className="font-semibold flex items-center gap-1.5 truncate">
                                       {votedByMe && <Check className="w-3.5 h-3.5 shrink-0" />}
                                       <span className="truncate">{opt.label}</span>
                                     </span>
-                                    <span className="font-mono text-[11px] font-bold shrink-0">
+                                    <span className="font-mono text-[11px] font-bold shrink-0 tabular-nums">
                                       {pct}% ({opt.voterUids.length})
                                     </span>
                                   </div>
@@ -3944,11 +4106,7 @@ export const MessengerView: React.FC<Props> = ({
                             })}
                           </div>
 
-                          <p
-                            className={`text-[10.5px] font-medium ${
-                              isMe ? 'text-white/80' : 'text-slate-500 dark:text-slate-400'
-                            }`}
-                          >
+                          <p className="text-[10.5px] font-medium text-[#52496B]">
                             {totalPollVotes} {totalPollVotes === 1 ? 'vote' : 'votes'} ·{' '}
                             {msg.pollAllowMultiple ? 'Multiple choice' : 'Single choice'}
                           </p>
@@ -3976,8 +4134,8 @@ export const MessengerView: React.FC<Props> = ({
                                   }}
                                   className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-colors cursor-pointer ${
                                     isDark
-                                      ? 'bg-[#0A84FF]/20 hover:bg-[#0A84FF]/30 border-[#0A84FF]/40 text-sky-200'
-                                      : 'bg-white hover:bg-sky-50 border-[#0A84FF]/30 text-[#0070F3]'
+                                      ? 'bg-[#F49A6A]/18 hover:bg-[#F49A6A]/28 border-[#F49A6A]/35 text-[#FFD7BF]'
+                                      : 'bg-white hover:bg-[#F5F2FA] border-[#6C52B4]/25 text-[#4B3A82]'
                                   }`}
                                 >
                                   <span>{lnk.label}</span>
@@ -4085,15 +4243,15 @@ export const MessengerView: React.FC<Props> = ({
                       {(msg.isEdited || isMe) && (
                         <div
                           className={`mt-1 flex items-center justify-end gap-1.5 text-[10px] ${
-                            isMe ? 'text-white/80' : 'text-slate-400'
+                            isMe ? 'text-[#2E2158]/70' : 'text-[#5A5270]'
                           }`}
                         >
                           {msg.isEdited && <span>Edited</span>}
                           {isMe &&
                             (seenByOthers ? (
-                              <CheckCheck className="w-3.5 h-3.5 text-white" />
+                              <CheckCheck className="w-3.5 h-3.5 text-[#3D2B78]" />
                             ) : (
-                              <Check className="w-3 h-3 opacity-80" />
+                              <Check className="w-3 h-3 text-[#2E2158]/75" />
                             ))}
                         </div>
                       )}
@@ -4578,14 +4736,8 @@ export const MessengerView: React.FC<Props> = ({
           )}
         </AnimatePresence>
 
-        {/* 3. Frosted Glass Composer Bar */}
-        <div
-          className={`p-2.5 sm:p-3.5 border-t shrink-0 relative ${
-            isDark
-              ? 'border-white/[0.08] bg-white/[0.02]'
-              : 'border-slate-200/75 bg-white/65'
-          }`}
-        >
+        {/* 3. Signature Capsule Composer Bar (Camera · Pill[+ Input AskSky] · Send/Mic) */}
+        <div className="rk-msg-composer-bar px-3 sm:px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:py-3 shrink-0 relative z-20">
           {/* @Mention Autocomplete Popover */}
           {mentionQuery !== null && mentionSuggestions.length > 0 && (
             <div
@@ -4700,141 +4852,135 @@ export const MessengerView: React.FC<Props> = ({
               </button>
             </div>
           ) : (
-            /* Text + Attach + Ask Sky Toggle + Voice / Send Bar */
+            /* Reference-inspired Capsule Composer Bar: Camera · Pill(+ Input AskSky) · Send/Mic */
             <div className="flex items-end gap-2">
-              <div className="relative" ref={attachMenuRef}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic('light');
-                    setIsAttachMenuOpen((prev) => !prev);
-                  }}
-                  aria-label="Attach photo, file, or poll"
-                  className={`w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 cursor-pointer transition-all active:scale-95 ${
-                    isAttachMenuOpen
-                      ? 'bg-[#007AFF] border-[#007AFF] text-white rotate-45'
-                      : isDark
-                      ? 'bg-white/[0.06] border-white/[0.1] text-slate-300 hover:text-white'
-                      : 'bg-white border-slate-200 text-slate-700 hover:text-slate-900 shadow-xs'
-                  }`}
-                >
-                  <Plus className="w-5 h-5" />
-                </button>
-
-                {isAttachMenuOpen && (
-                  <div
-                    className={`ios-glass-panel absolute bottom-14 left-0 w-56 p-1.5 rounded-2xl z-30 animate-scale-up space-y-1 ${
-                      isDark ? 'text-slate-100' : 'text-slate-900 bg-white/95 border border-slate-200 shadow-2xl'
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        triggerHaptic('light');
-                        photoInputRef.current?.click();
-                      }}
-                      className={`w-full px-3 py-2.5 rounded-xl flex items-center gap-3 text-left transition-colors cursor-pointer ${
-                        isDark ? 'hover:bg-white/[0.08]' : 'hover:bg-slate-100'
-                      }`}
-                    >
-                      <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
-                        <ImageIcon className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold">HD Photo</p>
-                        <p className="text-[10.5px] text-slate-400 truncate">
-                          Original lossless quality
-                        </p>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        triggerHaptic('light');
-                        fileInputRef.current?.click();
-                      }}
-                      className={`w-full px-3 py-2.5 rounded-xl flex items-center gap-3 text-left transition-colors cursor-pointer ${
-                        isDark ? 'hover:bg-white/[0.08]' : 'hover:bg-slate-100'
-                      }`}
-                    >
-                      <div className="w-9 h-9 rounded-xl bg-[#007AFF]/15 text-[#007AFF] flex items-center justify-center shrink-0">
-                        <FileText className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold">File / Document</p>
-                        <p className="text-[10.5px] text-slate-400 truncate">
-                          PDF, Docs, ZIP up to 25 MB
-                        </p>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        triggerHaptic('light');
-                        setIsAttachMenuOpen(false);
-                        setIsPollModalOpen(true);
-                      }}
-                      className={`w-full px-3 py-2.5 rounded-xl flex items-center gap-3 text-left transition-colors cursor-pointer ${
-                        isDark ? 'hover:bg-white/[0.08]' : 'hover:bg-slate-100'
-                      }`}
-                    >
-                      <div className="w-9 h-9 rounded-xl bg-violet-500/15 text-violet-500 flex items-center justify-center shrink-0">
-                        <BarChart3 className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold">Quick Poll</p>
-                        <p className="text-[10.5px] text-slate-400 truncate">
-                          Vote with roommates live
-                        </p>
-                      </div>
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Inline Ask Sky AI Trigger (in real Group/DM conversations) */}
-              {activeThread?.kind !== 'ai' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic('selection');
-                    setAskSkyInlineEnabled((prev) => !prev);
-                    textInputRef.current?.focus({ preventScroll: true });
-                  }}
-                  title="Ask Sky AI to reply inside this conversation"
-                  aria-label="Toggle Ask Sky AI reply"
-                  className={`h-11 px-2.5 rounded-2xl border flex items-center gap-1.5 shrink-0 cursor-pointer transition-all active:scale-95 ${
-                    askSkyInlineEnabled
-                      ? 'bg-gradient-to-br from-[#0A84FF] to-[#34C782] border-transparent text-white shadow-[0_6px_16px_-4px_rgba(10,132,255,0.45)]'
-                      : isDark
-                      ? 'bg-white/[0.06] border-white/[0.1] text-[#66B2FF] hover:text-white'
-                      : 'bg-white border-slate-200 text-[#0A84FF] hover:bg-sky-50 shadow-xs'
-                  }`}
-                >
-                  <Sparkles className="w-4 h-4 shrink-0" />
-                  <span className="hidden sm:inline text-xs font-bold whitespace-nowrap">
-                    Ask Sky
-                  </span>
-                </button>
-              )}
-
-              {/* Frosted Pill Text Input (WhatsApp-style auto-expand) */}
-              <div
-                className={`flex-1 rounded-2xl border px-3.5 py-2 flex items-end gap-2 min-h-[44px] ${
-                  askSkyInlineEnabled || activeThread?.kind === 'ai'
-                    ? isDark
-                      ? 'bg-[#0A84FF]/[0.08] border-[#0A84FF]/45 focus-within:border-[#0A84FF]'
-                      : 'bg-sky-50/70 border-[#0A84FF]/40 focus-within:border-[#0A84FF] shadow-2xs'
-                    : isDark
-                    ? 'bg-white/[0.06] border-white/[0.1] focus-within:border-[#007AFF]/60'
-                    : 'bg-white border-slate-200/90 focus-within:border-[#007AFF]/60 shadow-2xs'
+              {/* Quick Camera / Photo Trigger (left, matching reference) */}
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('light');
+                  photoInputRef.current?.click();
+                }}
+                aria-label="Send photo"
+                title="Send HD photo"
+                className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 cursor-pointer transition-colors active:scale-95 mb-0.5 ${
+                  isDark
+                    ? 'text-[#F6F3FA]/85 hover:text-[#F49A6A] hover:bg-white/[0.08]'
+                    : 'text-[#35265E]/80 hover:text-[#6C52B4] hover:bg-[#6C52B4]/10'
                 }`}
               >
+                <Camera className="w-5 h-5" />
+              </button>
+
+              {/* High-Contrast Rounded Capsule Input containing + Attach & optional Ask Sky */}
+              <div
+                className={`flex-1 rounded-full pl-1.5 pr-2 py-1 flex items-end gap-1.5 min-h-[44px] transition-shadow ${
+                  askSkyInlineEnabled || activeThread?.kind === 'ai'
+                    ? isDark
+                      ? 'bg-[#F6F3FA] text-[#161324] ring-2 ring-[#F49A6A]/70 shadow-lg'
+                      : 'bg-white text-[#171426] ring-2 ring-[#6C52B4]/45 shadow-sm'
+                    : isDark
+                    ? 'bg-[#F6F3FA] text-[#161324] shadow-[0_6px_20px_-8px_rgba(0,0,0,0.5)]'
+                    : 'bg-white text-[#171426] border border-[#231844]/12 shadow-xs focus-within:border-[#6C52B4]/45'
+                }`}
+              >
+                <div className="relative shrink-0 mb-0.5" ref={attachMenuRef}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      setIsAttachMenuOpen((prev) => !prev);
+                    }}
+                    aria-label="Attach photo, file, or poll"
+                    className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer transition-all active:scale-95 ${
+                      isAttachMenuOpen
+                        ? 'bg-[#6C52B4] text-white rotate-45'
+                        : 'bg-[#161324]/8 text-[#35265E] hover:bg-[#161324]/15'
+                    }`}
+                  >
+                    <Plus className="w-4 h-4 stroke-[2.2]" />
+                  </button>
+
+                  {isAttachMenuOpen && (
+                    <div
+                      className={`ios-glass-panel absolute bottom-12 left-0 w-56 p-1.5 rounded-2xl z-30 animate-scale-up space-y-1 ${
+                        isDark ? 'text-slate-100' : 'text-slate-900 bg-white/95 border border-slate-200 shadow-2xl'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic('light');
+                          photoInputRef.current?.click();
+                        }}
+                        className={`w-full px-3 py-2.5 rounded-xl flex items-center gap-3 text-left transition-colors cursor-pointer ${
+                          isDark ? 'hover:bg-white/[0.08]' : 'hover:bg-slate-100'
+                        }`}
+                      >
+                        <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+                          <ImageIcon className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold">HD Photo</p>
+                          <p className="text-[10.5px] text-slate-400 truncate">
+                            Original lossless quality
+                          </p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic('light');
+                          fileInputRef.current?.click();
+                        }}
+                        className={`w-full px-3 py-2.5 rounded-xl flex items-center gap-3 text-left transition-colors cursor-pointer ${
+                          isDark ? 'hover:bg-white/[0.08]' : 'hover:bg-slate-100'
+                        }`}
+                      >
+                        <div className="w-9 h-9 rounded-xl bg-[#6C52B4]/15 text-[#6C52B4] flex items-center justify-center shrink-0">
+                          <FileText className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold">File / Document</p>
+                          <p className="text-[10.5px] text-slate-400 truncate">
+                            PDF, Docs, ZIP up to 25 MB
+                          </p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic('light');
+                          setIsAttachMenuOpen(false);
+                          setIsPollModalOpen(true);
+                        }}
+                        className={`w-full px-3 py-2.5 rounded-xl flex items-center gap-3 text-left transition-colors cursor-pointer ${
+                          isDark ? 'hover:bg-white/[0.08]' : 'hover:bg-slate-100'
+                        }`}
+                      >
+                        <div className="w-9 h-9 rounded-xl bg-[#F49A6A]/20 text-[#D97742] flex items-center justify-center shrink-0">
+                          <BarChart3 className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold">Quick Poll</p>
+                          <p className="text-[10.5px] text-slate-400 truncate">
+                            Vote with roommates live
+                          </p>
+                        </div>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
                 <textarea
                   ref={textInputRef}
                   rows={1}
+                  autoCorrect="on"
+                  autoCapitalize="sentences"
+                  spellCheck={true}
+                  enterKeyHint="send"
                   value={textInput}
                   onChange={(e) => handleTextChange(e.target.value)}
                   onFocus={() => {
@@ -4853,30 +4999,52 @@ export const MessengerView: React.FC<Props> = ({
                     editingMsg
                       ? 'Edit message...'
                       : stagedAttachment
-                      ? 'Add a caption (optional)...'
+                      ? 'Add a caption...'
                       : activeThread?.kind === 'ai'
-                      ? `Type or send voice to Ask Sky (${askSkyMode === 'deep' ? 'Deep Think' : 'Fast'})...`
+                      ? `Ask Sky (${askSkyMode === 'deep' ? 'Deep' : 'Fast'})...`
                       : askSkyInlineEnabled
-                      ? `Type or record voice for Ask Sky in ${activeThread?.title || 'chat'}...`
-                      : `Message ${activeThread?.title || 'room'}... (@sky for AI)`
+                      ? `Ask Sky in ${activeThread?.title || 'chat'}...`
+                      : 'Send a message...'
                   }
-                  className={`w-full bg-transparent text-base sm:text-sm leading-[1.4] resize-none min-h-[24px] max-h-[136px] py-0.5 focus:outline-none placeholder:text-slate-400 no-scrollbar ${
-                    isDark ? 'text-white' : 'text-slate-900'
-                  }`}
+                  className="flex-1 bg-transparent text-[#161324] text-base sm:text-sm leading-[1.4] resize-none min-h-[24px] max-h-[136px] py-1.5 px-1 focus:outline-none placeholder:text-[#161324]/45 no-scrollbar"
                 />
+
+                {/* Subtle Inline Ask Sky Trigger (inside right of capsule on Group/DM) */}
+                {activeThread?.kind !== 'ai' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('selection');
+                      setAskSkyInlineEnabled((prev) => !prev);
+                      textInputRef.current?.focus({ preventScroll: true });
+                    }}
+                    title="Ask Sky AI to reply inside this conversation"
+                    aria-label="Toggle Ask Sky AI reply"
+                    className={`h-8 px-2 rounded-full flex items-center gap-1 shrink-0 cursor-pointer transition-all active:scale-95 mb-0.5 ${
+                      askSkyInlineEnabled
+                        ? 'bg-[#6C52B4] text-white'
+                        : 'text-[#6C52B4] hover:bg-[#6C52B4]/10'
+                    }`}
+                  >
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                    <span className="hidden sm:inline text-[11px] font-bold whitespace-nowrap">
+                      Sky
+                    </span>
+                  </button>
+                )}
               </div>
 
-              {/* Dynamic Send / Save Edit / Voice Button */}
+              {/* Clean Right Send / Mic Button (warm amber-coral accent) */}
               {textInput.trim() || stagedAttachment || editingMsg ? (
                 <button
                   type="button"
                   onClick={handleSend}
                   disabled={uploadState.active || Boolean(askSkyStreaming?.active)}
                   aria-label={editingMsg ? 'Save edit' : 'Send message'}
-                  className="w-11 h-11 rounded-2xl bg-gradient-to-b from-[#1794FF] to-[#0070F3] hover:brightness-105 disabled:opacity-50 text-white flex items-center justify-center shrink-0 cursor-pointer shadow-[0_6px_18px_-4px_rgba(0,112,243,0.5)] transition-transform active:scale-95"
+                  className="w-10 h-10 rounded-full bg-gradient-to-br from-[#F49A6A] to-[#D97254] hover:brightness-105 disabled:opacity-50 text-[#161324] flex items-center justify-center shrink-0 cursor-pointer shadow-[0_6px_18px_-4px_rgba(244,154,106,0.45)] transition-transform active:scale-95 mb-0.5"
                 >
                   {editingMsg ? (
-                    <Check className="w-5 h-5" />
+                    <Check className="w-5 h-5 stroke-[2.5]" />
                   ) : (
                     <Send className="w-4 h-4 ml-0.5" />
                   )}
@@ -4888,7 +5056,11 @@ export const MessengerView: React.FC<Props> = ({
                   disabled={uploadState.active}
                   aria-label="Record voice message"
                   title="Record voice message"
-                  className="w-11 h-11 rounded-2xl bg-gradient-to-b from-[#1794FF] to-[#0070F3] hover:brightness-105 disabled:opacity-50 text-white flex items-center justify-center shrink-0 cursor-pointer shadow-[0_6px_18px_-4px_rgba(0,112,243,0.5)] transition-transform active:scale-95"
+                  className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 cursor-pointer transition-all active:scale-95 mb-0.5 disabled:opacity-50 ${
+                    isDark
+                      ? 'text-[#F6F3FA] hover:text-[#F49A6A] hover:bg-white/[0.08]'
+                      : 'text-[#35265E] hover:text-[#6C52B4] hover:bg-[#6C52B4]/10'
+                  }`}
                 >
                   <Mic className="w-5 h-5" />
                 </button>

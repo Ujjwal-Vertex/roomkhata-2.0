@@ -1,16 +1,17 @@
 {
-  "version": "3.3.0",
-  "buildId": "2026.12.21.330",
-  "releaseDate": "2026-12-21",
-  "title": "RoomKhata 3.3.0 — Clean Brand, Fast Free Hosting & AI",
-  "notes": "RoomKhata v3.3.0 updates branding cleanly to RoomKhata across the app and Android launcher, fixes free-tier Render deployment with low-RAM startup (~97 MB), keeps automatic public server URL sync and cold-start retries for Ask Sky AI chat and Sky Live Voice Call, and keeps Email login first, direct Google Sign-In, and Spotify playlist import.",
+  "version": "3.4.0",
+  "buildId": "2026.12.22.340",
+  "releaseDate": "2026-12-22",
+  "title": "RoomKhata 3.4.0 — No-Scroll Cockpit, Color Sync & Sleep Timer",
+  "notes": "RoomKhata v3.4.0 introduces the clean zero-scroll Dashboard Cockpit (Overview, Charts, Insights & Quick Apps tabs), 1-tap Privacy Hide ₹ toggle, Roommate Balance Radar, live music mini-controls, Album Art Color Sync, and smooth fade-out Sleep Timer (15/30/45/60 min)—all pre-connected to your live server.",
   "features": [
-    "Clean RoomKhata branding across the app, splash screen, PDF/Excel reports, and Android launcher icon",
-    "Faster, low-memory free-tier Render hosting build (~97 MB RAM) with automatic warm-up ping on APK launch",
-    "Automatic public server URL sync and smart cold-start retries for Ask Sky AI chat and Sky Live Voice Call",
-    "Direct Continue with Google in the Android APK alongside instant Email & Password login",
-    "Paste any public Spotify playlist, album, track, short link, or share message (up to 100 tracks) and play full-length songs"
+    "Zero-Scroll Dashboard Cockpit: tabbed Overview, Charts, Insights & Quick Apps panels so key info fits cleanly on screen",
+    "1-Tap Privacy Mode (Hide ₹ amounts), Roommate Balance Radar chips, Month-Pace indicator, and live mini music controls on the Dashboard",
+    "Album Art Color Sync: ambient glow, equalizer bars, floating dock, and player automatically match your playing song's cover colors",
+    "Music Sleep Timer: set 15, 30, 45, or 60 min auto-stop with live countdown and smooth 10-second volume fade-out",
+    "Smart keyboard auto-correct & suggestions, upgraded floating pill dock, and searchable categorized All Services hub",
+    "Direct Ask Sky AI, Live Voice Calls, Google Sign-In, and Spotify playlist import pre-connected to your live server"
   ],
-  "apkUrl": "/downloads/RoomKhata-v3.3.0.apk",
-  "apkSizeLabel": "14.2 MB"
+  "apkUrl": "/downloads/RoomKhata-v3.4.0.apk",
+  "apkSizeLabel": "14.5 MB"
 }

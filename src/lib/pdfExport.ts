@@ -1,7 +1,13 @@
 import type { jsPDF as JsPDFType } from 'jspdf';
-import { Expense, Settlement, AttendanceRecord } from '../types';
+import { Expense, Settlement, AttendanceRecord, AppFileFolder } from '../types';
 import { paiseToRupees } from './currency';
 import { AUTHORIZED_SIGNATURE_PNG } from '../assets/authorizedSignatureData';
+import { captureExportedFile } from './inAppFileVault';
+
+async function savePdfToVault(doc: JsPDFType, fileName: string, folder: AppFileFolder, roomName?: string) {
+  const blob = doc.output('blob');
+  await captureExportedFile({ blob, fileName, folder, source: 'pdf_export', roomName });
+}
 
 const BRAND_NAME = 'RoomKhata';
 const BRAND_TAGLINE = 'Smart Living. Smarter Management.';
@@ -347,7 +353,7 @@ export async function exportExpensesToPDF(
   drawSignaturesSection(doc, finalY);
 
   addAestheticFooters(doc);
-  doc.save(`${roomName.replace(/\s+/g, '_')}_Expenses_${new Date().toISOString().slice(0, 10)}.pdf`);
+  await savePdfToVault(doc, `${roomName.replace(/\s+/g, '_')}_Expenses_${new Date().toISOString().slice(0, 10)}.pdf`, 'reports', roomName);
 }
 
 /**
@@ -448,7 +454,7 @@ export async function exportSettlementsToPDF(
   drawSignaturesSection(doc, finalY);
 
   addAestheticFooters(doc);
-  doc.save(`${roomName.replace(/\s+/g, '_')}_Settlements_${new Date().toISOString().slice(0, 10)}.pdf`);
+  await savePdfToVault(doc, `${roomName.replace(/\s+/g, '_')}_Settlements_${new Date().toISOString().slice(0, 10)}.pdf`, 'reports', roomName);
 }
 
 /**
@@ -570,7 +576,7 @@ export async function exportAttendanceToPDF(
   drawSignaturesSection(doc, finalY);
 
   addAestheticFooters(doc);
-  doc.save(`${memberName.replace(/\s+/g, '_')}_SalarySlip_${monthStr}.pdf`);
+  await savePdfToVault(doc, `${memberName.replace(/\s+/g, '_')}_SalarySlip_${monthStr}.pdf`, 'salary', roomName);
 }
 
 /**
@@ -722,7 +728,7 @@ export async function exportMonthlyReportToPDF(
   drawSignaturesSection(doc, finalY);
 
   addAestheticFooters(doc);
-  doc.save(`${roomName.replace(/\s+/g, '_')}_Financial_Statement_${new Date().toISOString().slice(0, 10)}.pdf`);
+  await savePdfToVault(doc, `${roomName.replace(/\s+/g, '_')}_Financial_Statement_${new Date().toISOString().slice(0, 10)}.pdf`, 'reports', roomName);
 }
 
 export interface NetPocketPDFInput {
@@ -905,7 +911,7 @@ export async function exportNetPocketReportToPDF(input: NetPocketPDFInput): Prom
   drawSignaturesSection(doc, finalY);
 
   addAestheticFooters(doc);
-  doc.save(`${input.memberName.replace(/\s+/g, '_')}_NetPocket_${input.monthStr}.pdf`);
+  await savePdfToVault(doc, `${input.memberName.replace(/\s+/g, '_')}_NetPocket_${input.monthStr}.pdf`, 'salary', input.roomName);
 }
 
 

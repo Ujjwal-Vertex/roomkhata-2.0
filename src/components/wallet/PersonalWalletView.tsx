@@ -15,6 +15,7 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react';
+import { SavingsGoalsSection } from './SavingsGoalsSection';
 
 interface Props {
   onNotifySuccess: (msg: string) => void;
@@ -203,6 +204,12 @@ export const PersonalWalletView: React.FC<Props> = ({
           );
         })}
       </div>
+
+      {/* Private Savings Goals */}
+      <SavingsGoalsSection
+        onNotifySuccess={onNotifySuccess}
+        onNotifyError={onNotifyError}
+      />
 
       {/* Quick Entry Form */}
       <form
